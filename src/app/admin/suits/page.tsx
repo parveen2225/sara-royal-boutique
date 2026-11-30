@@ -174,12 +174,16 @@ function SuitsInner() {
               {s.discountPercent > 0 && <small className="d-block"><span className="admin_old_price">{formatInr(s.originalPrice)}</span>{s.discountPercent}% off</small>}
             </td>
             <td>
+              <div className="d-flex align-items-center gap-2">
               <span className="ad_num">{s.stock}</span> <span className={`admin_pill ${s.stockState}`}>{STOCK_LABEL[s.stockState]}</span>
+              </div>
             </td>
-            <td>{s.categories.length ? s.categories.map((c) => c.name).join(", ") : <span className="text-muted">—</span>}</td>
+            <td className="Whitespace-normal">
+              {s.categories.length ? s.categories.map((c) => c.name).join(", ") : <span className="text-muted">—</span>}
+            </td>
             <td><span className={`admin_pill ${s.status}`}>{s.status}</span></td>
             <td className="ad_actions_cell">
-              <div className="ad_row_actions">
+              <div className="ad_row_actions flex-nowrap">
                 <CommonButton role="link" to={`/admin/suits/${s.id}/edit`} className="admin_outline_btn admin_sm_btn">Edit</CommonButton>
                 <RowActions
                   label={`More actions for ${s.sku}`}

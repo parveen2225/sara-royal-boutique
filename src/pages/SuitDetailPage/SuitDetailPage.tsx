@@ -246,7 +246,7 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
             <p className="text-muted small mt-3">Shipping charges are confirmed on WhatsApp for your PIN code. Payment: Cash on Delivery or Prepaid UPI.</p>
           </Col>
           {suit.referenceImages.length > 0 && (
-            <Col xs={12} md={6}>
+            <Col xs={12} md={12}>
               <section className="shop_ref" aria-label="Stitched reference">
                 <h3>Stitched / styling reference</h3>
                 <p>Examples of how this fabric can look once stitched. These photos show styling only, not the unstitched fabric you will receive.</p>

@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --import tsx --test tests/*.test.mjs",
-    "dev:local": "node scripts/dev-backend.mjs"
+    "dev:local": "node scripts/dev-backend.mjs",
+    "dev:preview": "node scripts/dev-backend.mjs --db sara_preview",
+    "dev:sync-catalog": "node scripts/dev-sync-catalog.mjs"
   },
   "dependencies": {
     "@progress/kendo-react-dateinputs": "^14.3.2",

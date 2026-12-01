@@ -5,6 +5,11 @@
 //
 //   npm run dev:local               -> http://localhost:3001, MongoDB 127.0.0.1:27018/sara_dev (seeded on first start)
 //   npm run dev:local -- --reseed   -> drop the LOCAL sara_dev database and seed it again
+//   npm run dev:preview             -> same backend, but on a LOCAL COPY OF THE LIVE CATALOGUE (database sara_preview): the real
+//                                      8+ suits, designs, photos, prices, discounts and stock, so the app can be previewed with
+//                                      real products. Copied once with read-only GET requests to the public product API
+//                                      (scripts/catalog-sync-lib.mjs); refresh with `-- --resync` or `npm run dev:sync-catalog`.
+//                                      Orders / customers / the real WhatsApp number are never copied; all writes stay local.
 //   DEV_PORT / DEV_DB_PORT          -> other ports
 //   npm run dev:local -- --auth-emulator
 //                                   -> customer logins use the local Firebase Auth Emulator (127.0.0.1:9099, project
@@ -25,14 +30,20 @@ import { fileURLToPath } from "node:url";
 import { MongoClient } from "mongodb";
 import { MongoBinary } from "mongodb-memory-server-core";
 import { seedDevDatabase } from "./dev-seed.mjs";
+import { DEFAULT_SOURCE, SAMPLE_DB, assertLocalTarget, makeReader, readLiveCatalogue, summarise, writeLocalCatalogue } from "./catalog-sync-lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.DEV_PORT || 3001);
 const DB_PORT = Number(process.env.DEV_DB_PORT || 27018);
-const DB_NAME = "sara_dev";
+const argAfter = (name) => { const i = process.argv.indexOf(name); return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : ""; };
+const DB_NAME = argAfter("--db") || SAMPLE_DB; // sara_dev = invented sample data; any other name = a live-catalogue preview copy
+if (!/^[A-Za-z0-9_]{1,40}$/.test(DB_NAME)) { console.error("[dev-backend] Invalid --db name."); process.exit(1); }
+const previewMode = DB_NAME !== SAMPLE_DB;
+const SYNC_SOURCE = argAfter("--source") || DEFAULT_SOURCE;
 const dataDir = path.join(root, ".dev-data", "mongo");
 const uri = `mongodb://127.0.0.1:${DB_PORT}/${DB_NAME}`;
 const reseed = process.argv.includes("--reseed");
+const resync = process.argv.includes("--resync");
 const authEmulator = process.argv.includes("--auth-emulator");
 const EMULATOR_HOST = process.env.DEV_AUTH_EMULATOR_HOST || "127.0.0.1:9099";
 
@@ -59,17 +70,36 @@ const client = await MongoClient.connect(uri, { serverSelectionTimeoutMS: 10000 
 const db = client.db(DB_NAME);
 const hello = await db.admin().command({ hello: 1 });
 if (!/^(127\.0\.0\.1|localhost):/.test(hello.me ?? `127.0.0.1:${DB_PORT}`)) throw new Error("Not a local MongoDB; refusing to continue.");
-if (reseed) { await db.dropDatabase(); console.log("[dev-backend] Dropped the local sara_dev database (--reseed)."); }
-if ((await db.collection("unstitchedsuits").countDocuments()) === 0) {
-  const r = await seedDevDatabase(db);
-  console.log(`[dev-backend] Seeded the local database with ${r.suits} sample suits.`);
+if (reseed) { await db.dropDatabase(); console.log(`[dev-backend] Dropped the local ${DB_NAME} database (--reseed).`); }
+if (!previewMode) {
+  if ((await db.collection("unstitchedsuits").countDocuments()) === 0) {
+    const r = await seedDevDatabase(db);
+    console.log(`[dev-backend] Seeded the local database with ${r.suits} sample suits.`);
+  }
+} else if (resync || reseed || (await db.collection("unstitchedsuits").countDocuments()) === 0) {
+  // Live-catalogue preview: READ-ONLY GET requests to the public product API; everything is written to this local database.
+  try {
+    assertLocalTarget(`mongodb://127.0.0.1:${DB_PORT}`, DB_NAME);
+    console.log(`[dev-backend] Copying the live catalogue from ${SYNC_SOURCE} into the local ${DB_NAME} database (read-only GET requests)…`);
+    const catalogue = await readLiveCatalogue(makeReader(SYNC_SOURCE), (m) => console.log(`[dev-backend] ${m}`));
+    const r = await writeLocalCatalogue(db, catalogue);
+    console.log(`[dev-backend] Copied ${r.suits} suits, ${r.variants} designs, ${r.categories} categories.\n${summarise(catalogue.listed)}`);
+  } catch (e) {
+    console.error(`[dev-backend] Could not copy the live catalogue (${e instanceof Error ? e.message : e}). The preview database stays empty; check your connection and run again with --resync.`);
+  }
+}
+if (previewMode && (await db.collection("admins").countDocuments()) === 0) { // local admin so Admin pages can be tried against the local copy
+  const bcrypt = (await import("bcryptjs")).default;
+  const now = new Date();
+  await db.collection("admins").insertOne({ name: "Owner", email: "owner@test.local", password: await bcrypt.hash("Test-Pass-123!", 10), role: "owner", permissions: {}, active: true, createdAt: now, updatedAt: now });
+  console.log("[dev-backend] Created a LOCAL admin for the Admin panel: owner@test.local (exists only in this local database).");
 }
 const suits = await db.collection("unstitchedsuits").countDocuments();
 await client.close();
 
 console.log("");
 console.log(`[dev-backend] Website + API : http://localhost:${PORT}`);
-console.log(`[dev-backend] Database      : LOCAL ${uri} (${suits} suits) — the live database is never used`);
+console.log(`[dev-backend] Database      : LOCAL ${uri} (${suits} suits${previewMode ? ", read-only copy of the live catalogue" : ", sample data"}) — the live database is never used`);
 console.log(`[dev-backend] Android emulator: adb reverse tcp:${PORT} tcp:${PORT}  (then the app's localhost:${PORT} reaches this server)`);
 console.log(`[dev-backend] Customer login : ${authEmulator ? `LOCAL Firebase Auth Emulator ${EMULATOR_HOST} (project demo-sara-royal)` : "the real Firebase project from .env.local"}`);
 console.log("");

@@ -54,8 +54,11 @@ test("header styles: themed rules apply only under [data-header-tone]; no global
 
 test("Cart redesign: all cart / WhatsApp / validation logic is still used; styling is Bootstrap + SCSS only", () => {
   const cart = read("src/pages/CartPage/CartPage.tsx");
-  for (const must of ["validateCartOnServer(", "applyValidation(", "buildOrderMessage(", "buildWhatsAppUrl(", "cartStore.setQuantity(", "cartStore.remove(", "cartStore.clear()", "lineTotalPaise(", "formatInrPaise(subtotalPaise)", "hasIssues", "QuantityStepper"]) assert.ok(cart.includes(must), must);
-  assert.match(cart, /window\.open\("", "_blank"\)/, "popup-safe WhatsApp tab handling kept");
+  for (const must of ["validateCartOnServer(", "applyValidation(", "useWhatsAppCheckout(", "cartStore.setQuantity(", "cartStore.remove(", "cartStore.clear()", "lineTotalPaise(", "formatInrPaise(subtotalPaise)", "hasIssues", "QuantityStepper"]) assert.ok(cart.includes(must), must);
+  // WhatsApp message + link are built on the server for the logged-in checkout (order reference, database prices)
+  const service = read("src/lib/inquiryService.ts");
+  for (const must of ["buildOrderMessage(", "buildWhatsAppUrl("]) assert.ok(service.includes(must), must);
+  assert.match(read("src/components/shop/useWhatsAppCheckout.ts"), /window\.open\("", "_blank"\)/, "popup-safe WhatsApp tab handling kept");
   assert.match(cart, /The cart is deliberately NOT cleared/, "checkout does not clear the cart");
   for (const t of ["Order summary", "Products subtotal", "Confirmed on WhatsApp", "excl. shipping", "WhatsApp Checkout", "Continue shopping", "Cash on Delivery", "Prepaid UPI", "Nothing is ordered", "PIN code", "Clear cart"]) assert.ok(cart.includes(t), t);
   assert.doesNotMatch(cart, /style=\{\{/, "no inline style objects");
@@ -86,6 +89,14 @@ test("scope: restricted pages and shared files are byte-for-byte unchanged (git)
     "src/components/shop/SuitCard.tsx", "src/lib/cartCore.ts", "src/lib/cartStore.ts", "src/lib/shopApi.ts", "src/lib/suitWhatsapp.ts",
     // Collections gallery (requested; Collections changes allowed for it): the page passes `gallery` to its cards
     "src/pages/SuitCollectionsPage/SuitCollectionsPage.tsx",
+    // Login before WhatsApp checkout + order history (requested): the cart re-check is shared with checkout (behaviour
+    // unchanged, tested), the WhatsApp message carries the order reference, new customer / admin order APIs, the order
+    // inquiry model, the on-demand checkout client and the dev-only Firebase Auth Emulator switch.
+    "src/app/api/suit-cart/validate/route.ts", "src/lib/suitWhatsapp.ts", "src/app/api/customer/orders", "src/app/api/admin/order-inquiries",
+    "src/app/admin/online-orders", "src/models/OrderInquiry.ts", "src/lib/customerAuth/checkoutClient.ts", "src/lib/customerAuth/routeAuth.ts",
+    "src/lib/customerAuth/firebaseClient.ts", "src/lib/customerAuth/verifyToken.ts",
+    // bug fix: the suit detail API registers the SuitCategory model it populates (500 on a fresh server process before)
+    "src/app/api/suits/[id]/route.ts",
   ];
   const changed = execFileSync("git", ["status", "--porcelain", "--", ...protectedPaths, ...allowed.map((f) => `:(exclude,literal)${f}`)], { cwd: root, encoding: "utf8" }).trim();
   assert.equal(changed, "", `protected files changed:\n${changed}`);

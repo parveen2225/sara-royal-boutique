@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test tests/*.test.mjs"
+    "test": "node --import tsx --test tests/*.test.mjs",
+    "dev:local": "node scripts/dev-backend.mjs"
   },
   "dependencies": {
     "@progress/kendo-react-dateinputs": "^14.3.2",

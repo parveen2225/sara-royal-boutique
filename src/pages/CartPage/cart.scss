@@ -142,3 +142,15 @@
 .cart_wa_unavailable { margin: 0.75rem 0 0; font-size: var(--type-small); color: var(--boutique-muted); }
 .cart_page .shop_error { color: var(--cart-danger); background: var(--cart-danger-bg); border-color: var(--cart-danger-line); font-weight: 500; }
 .cart_page .shop_notice { color: var(--boutique-text); }
+
+// Logged-in WhatsApp checkout: login hint for guests, and the recorded order with the link to WhatsApp.
+.cart_login_note { margin: 0.75rem 0 0; font-size: var(--type-small); line-height: 1.5; color: var(--boutique-muted); }
+.cart_placed {
+  margin: 1rem 0 0; padding: 1rem 1.05rem; display: grid; gap: 0.55rem; border-radius: 1rem;
+  border: 1px solid var(--boutique-gold); background: rgba(201, 168, 76, 0.1);
+  p { margin: 0; font-size: var(--type-small); line-height: 1.5; color: var(--boutique-muted); }
+  &_title { font-size: var(--type-body) !important; color: var(--boutique-text) !important; strong { color: var(--cart-accent-text); letter-spacing: 0.02em; } }
+  .cart_cta { margin-top: 0.2rem; }
+  &_link { justify-self: center; font-size: var(--type-small); font-weight: 600; color: var(--cart-accent-text); text-decoration: underline; text-underline-offset: 3px;
+    &:hover { color: var(--boutique-gold); } &:focus-visible { outline: 2px solid var(--boutique-gold); outline-offset: 2px; border-radius: 4px; } }
+}

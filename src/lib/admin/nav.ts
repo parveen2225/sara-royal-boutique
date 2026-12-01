@@ -13,6 +13,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: "Unstitched Suits", items: [
     { href: "/admin/suits", label: "Suits", icon: "suits", access: "shop" },
     { href: "/admin/suit-categories", label: "Categories", icon: "tag", access: "shop" },
+    { href: "/admin/online-orders", label: "Online Orders", icon: "chat", access: "shop" },
     { href: "/admin/orders", label: "Suit Orders", icon: "bag", access: "shop" },
     { href: "/admin/returns", label: "Returns", icon: "undo", access: "shop" },
     { href: "/admin/refunds", label: "Refunds", icon: "wallet", access: "shop" },

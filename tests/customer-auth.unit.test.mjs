@@ -107,9 +107,15 @@ const adminFiles = ["middleware.ts", "src/lib/auth/guard.ts", "src/lib/auth/edge
     "src/app/admin/suits/[id]/edit/page.tsx", "src/app/admin/suits/page.tsx", "src/app/api/admin/suits/[id]/stock/route.ts",
     "src/app/api/admin/suits/route.ts", "src/app/api/admin/suits/[id]/route.ts", "src/app/api/admin/order-suits/route.ts",
     "src/app/admin/orders/new/page.tsx", "src/app/admin/orders/[id]/page.tsx", "src/app/admin/returns/new/page.tsx", "src/app/admin/returns/[id]/page.tsx",
+    // Online orders (customer WhatsApp checkout inquiries, requested): new admin pages + API behind the existing "orders"
+    // permission, and their sidebar entry. Not auth.
+    "src/app/admin/online-orders", "src/app/api/admin/order-inquiries", "src/lib/admin/nav.ts", "src/lib/admin/access.ts",
   ];
   const changed = execFileSync("git", ["status", "--porcelain", "--", ...adminFiles, ...notAuth.map((f) => `:(exclude,literal)${f}`)], { cwd: root, encoding: "utf8" }).trim();
   assert.equal(changed, "", `admin auth must not change:\n${changed}`);
+  // access.ts drives staff redirects: the only allowed change is the one Online Orders route behind the orders permission
+  const accessDiff = execFileSync("git", ["diff", "-U0", "--", "src/lib/admin/access.ts"], { cwd: root, encoding: "utf8" }).split("\n").filter((l) => /^[+-](?![+-])/.test(l));
+  assert.ok(accessDiff.length === 0 || (accessDiff.length === 1 && accessDiff[0] === '+  { prefix: "/admin/online-orders", perm: "orders", label: "Online Orders" },'), accessDiff.join("\n"));
 });
 
 test("static: Firebase confined to customer-account code; Admin SDK server-only; no service-account key; no password storage or logging", () => {
@@ -118,6 +124,7 @@ test("static: Firebase confined to customer-account code; Admin SDK server-only;
   const importsFirebase = files.filter((f) => /(from |import\()["']firebase(-admin)?\//.test(fs.readFileSync(f, "utf8"))).map(rel).sort();
   assert.deepEqual(importsFirebase, [
     "src/components/account/AuthProvider.tsx",
+    "src/lib/customerAuth/checkoutClient.ts", // logged-in WhatsApp checkout (loaded on demand by the cart / suit page)
     "src/lib/customerAuth/firebaseClient.ts",
     "src/lib/customerAuth/verifyToken.ts",
   ]);

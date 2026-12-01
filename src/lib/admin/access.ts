@@ -3,6 +3,7 @@
 export type StaffPerm = "products" | "orders" | "stock" | "returns" | "reports";
 export const STAFF_ROUTES: { prefix: string; perm: StaffPerm | "any"; label: string }[] = [
   { prefix: "/admin/shop", perm: "reports", label: "Shop Dashboard" },
+  { prefix: "/admin/online-orders", perm: "orders", label: "Online Orders" },
   { prefix: "/admin/orders", perm: "orders", label: "Suit Orders" },
   { prefix: "/admin/returns", perm: "returns", label: "Returns" },
   { prefix: "/admin/refunds", perm: "returns", label: "Refunds" },

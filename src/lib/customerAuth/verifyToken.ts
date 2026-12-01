@@ -33,6 +33,11 @@ async function verifier(): Promise<Verifier> {
   if (testVerifier && process.env.NODE_ENV === "test") return testVerifier;
   const projectId = customerProjectId();
   if (!projectId) throw new CustomerAuthError(503, "Customer accounts are not available right now.");
+  // FIREBASE_AUTH_EMULATOR_HOST makes the Admin SDK accept the local emulator's UNSIGNED tokens: development only.
+  if (process.env.FIREBASE_AUTH_EMULATOR_HOST && process.env.NODE_ENV === "production") {
+    console.error("[customer-auth] FIREBASE_AUTH_EMULATOR_HOST is set on a production server; customer sign-in is disabled.");
+    throw new CustomerAuthError(503, "Customer accounts are not available right now.");
+  }
   const [{ getApps, initializeApp }, { getAuth }] = await Promise.all([import("firebase-admin/app"), import("firebase-admin/auth")]);
   const app: App = getApps().find((a) => a.name === APP_NAME) ?? initializeApp({ projectId }, APP_NAME);
   return (token) => getAuth(app).verifyIdToken(token) as Promise<Decoded>;

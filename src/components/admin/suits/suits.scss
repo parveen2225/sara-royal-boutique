@@ -73,6 +73,7 @@
   &.cancelled, &.rejected, &.failed, &.not_resellable { background: var(--dangerBg); color: var(--dangerText); border-color: var(--dangerBorder); }
   &.pending, &.recommended, &.processing, &.requested { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border-color: rgba(148, 163, 184, 0.3); }
   &.cod, &.upi { background: rgba(212, 175, 55, 0.15); color: #b8941f; border-color: rgba(212, 175, 55, 0.35); }
+  &.awaiting_confirmation { background: rgba(245, 158, 11, 0.1); color: #d97706; border-color: rgba(245, 158, 11, 0.45); border-style: dashed; }
 }
 .admin_kv { display: grid; grid-template-columns: 9rem 1fr; gap: 0.35rem 1rem; font-size: 0.9rem; margin: 0; dt { color: var(--text-muted, #94a3b8); font-weight: 500; } dd { margin: 0; word-break: break-word; } }
 .admin_timeline { list-style: none; padding: 0; margin: 0; li { padding: 0.4rem 0 0.4rem 1rem; border-left: 2px solid var(--border-color); font-size: 0.85rem; } }

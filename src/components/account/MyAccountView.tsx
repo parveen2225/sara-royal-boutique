@@ -13,6 +13,7 @@ import AuthModal from "./AuthModal";
 import type { AuthView } from "./authModalContext";
 import { BagIcon, CalendarIcon, CheckIcon, EditIcon, KeyIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, UserIcon } from "./icons";
 import { AccountPage, Field, LoadingCard, NotConfigured, Notice, SubmitButton } from "./ui";
+import { MyOrdersPanel } from "./orders";
 import { NAME_MAX, nameError } from "@/lib/customerAuth/rules";
 
 const schema = Yup.object({ name: Yup.string().test("rule", (v, ctx) => { const m = nameError(v); return m ? ctx.createError({ message: m }) : true; }) });
@@ -89,7 +90,7 @@ export default function MyAccountView() {
           <span className="acct_locked_icon"><LockIcon size={26} /></span>
           <p className="acct_eyebrow">My Account</p>
           <h1 className="acct_title">Please log in to continue</h1>
-          <p className="acct_lead">Your profile and account details are private. Log in or create an account to view them. You can keep shopping and ordering on WhatsApp without one.</p>
+          <p className="acct_lead">Your profile, orders and account details are private. Log in or create an account to view them. You can browse and fill your cart without one; WhatsApp Checkout asks you to log in.</p>
           <div className="acct_actions">
             <button type="button" className="acct_btn is_solid is_block" onClick={() => openModal("login")}>Log in</button>
             <button type="button" className="acct_btn is_block" onClick={() => openModal("signup")}>Create an account</button>
@@ -111,7 +112,7 @@ export default function MyAccountView() {
             <div className="acct_hero_text">
               <p className="acct_eyebrow">My Account</p>
               <h1 className="acct_hello">{first ? <>Hello, <em>{first}</em></> : "Hello"}</h1>
-              <p className="acct_hero_sub">Welcome to your Sara Royal Boutique account. You can keep ordering on WhatsApp exactly as before.</p>
+              <p className="acct_hero_sub">Welcome to your Sara Royal Boutique account. Check out on WhatsApp as before and follow your orders below.</p>
               <span className="acct_badge"><CheckIcon size={13} /> Email verified</span>
             </div>
             <div className="acct_hero_actions">
@@ -166,6 +167,8 @@ export default function MyAccountView() {
               <p className="acct_hint_text">We will email you a secure link to choose a new password.</p>
             </section>
           </div>
+
+          <MyOrdersPanel />
         </div>
       </main>
     );

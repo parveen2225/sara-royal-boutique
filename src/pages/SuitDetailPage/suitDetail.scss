@@ -109,3 +109,15 @@
   // the design picker sits in the details column, between the price and the specs
   .shop_variants { margin: 1rem 0 0.25rem; }
 }
+
+// Logged-in "Buy on WhatsApp": login hint for guests, and the recorded order with the link to WhatsApp.
+.shop_detail_page {
+  .shop_pd_login_note { margin: 0.6rem 0 0; font-size: var(--type-small); color: var(--boutique-muted); }
+  .shop_pd_placed {
+    margin: 0.9rem 0 0; padding: 1rem 1.1rem; display: grid; gap: 0.5rem; border-radius: 1rem;
+    border: 1px solid var(--boutique-gold); background: rgba(201, 168, 76, 0.1);
+    p { margin: 0; font-size: var(--type-small); line-height: 1.5; color: var(--boutique-muted); }
+    &_title { font-size: var(--type-body) !important; color: var(--boutique-text) !important; strong { color: var(--boutique-gold); letter-spacing: 0.02em; } }
+    &_actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.2rem; .shop_btn { flex: 1 1 12rem; } }
+  }
+}

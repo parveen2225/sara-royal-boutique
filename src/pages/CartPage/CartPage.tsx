@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Container } from "react-bootstrap";
@@ -11,8 +11,8 @@ import { useCart, useShopSettings } from "@/lib/useShop";
 import { applyValidation, lineKey, lineTotalPaise, type CartIssue, type CartItem } from "@/lib/cartCore";
 import { validateCartOnServer } from "@/lib/shopApi";
 import { formatInrPaise } from "@/lib/money";
-import { buildOrderMessage, buildWhatsAppUrl, variantPageUrl } from "@/lib/suitWhatsapp";
-import { suitPublicUrl } from "@/lib/siteUrl";
+import { useWhatsAppCheckout } from "@/components/shop/useWhatsAppCheckout";
+import type { CheckoutOrder, CheckoutResult } from "@/lib/customerAuth/checkoutClient";
 import { BoutiqueWhatsAppIcon } from "@/assets/icons/svgIcon";
 import "@/components/shop/shop.scss";
 import "./cart.scss";
@@ -46,6 +46,10 @@ export default function CartPage() {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [placed, setPlaced] = useState<{ order: CheckoutOrder; whatsappUrl: string | null } | null>(null);
+  const { session, start, prepare } = useWhatsAppCheckout();
+  // A checkout waiting for login: set when the Login modal opens from here, or by ?checkout=1 (login on another page)
+  const pending = useRef(false);
 
   // Re-check prices, stock and availability whenever the cart page opens.
   const idsKey = items.map((i) => `${lineKey(i)}:${i.quantity}`).join(",");
@@ -71,35 +75,62 @@ export default function CartPage() {
 
   const hasIssues = Object.values(issues).some((i) => i !== "insufficient_stock"); // a reduced quantity is just a notice
 
+  const lines = () => items.map(toServer);
+  const showResult = (r: CheckoutResult | null) => {
+    if (!r) { pending.current = true; return; } // the Login modal opened; the checkout resumes after login
+    if (r.ok) {
+      setPlaced({ order: r.order, whatsappUrl: r.whatsappUrl });
+      if (!r.whatsappUrl) setError("WhatsApp ordering is not available right now. Your order request was saved; we will contact you.");
+      return;
+    }
+    if (r.issues?.length) {
+      const v = applyValidation(cartStore.getSnapshot(), r.issues as never);
+      cartStore.replaceAll(v.items);
+      setIssues(v.issues);
+      setNotes(v.changes);
+    }
+    setError(r.message);
+  };
+
   const checkout = async () => {
     setError("");
     if (!settings.whatsappNumber) return setError("WhatsApp ordering is not available right now.");
-    // Open the tab inside the click (popup blockers allow this), then point it at WhatsApp once validation passes.
-    const tab = window.open("", "_blank");
     setChecking(true);
     try {
-      const v = await validateCartOnServer(items.map(toServer));
-      const r = applyValidation(cartStore.getSnapshot(), v.items);
-      cartStore.replaceAll(r.items);
-      setIssues(r.issues);
-      setNotes(r.changes);
-      if (!r.canCheckout) {
-        tab?.close();
-        setError("Please review the highlighted items before checking out.");
-        return;
-      }
-      const text = buildOrderMessage(r.items.map((i) => ({ name: i.name, sku: i.sku, quantity: i.quantity, unitPricePaise: i.unitPricePaise, url: variantPageUrl(suitPublicUrl(i.id), i.variantId), ...(i.variantId ? { variant: i.variantCode || undefined, image: i.image } : {}) })), settings.boutiqueName || undefined);
-      const url = buildWhatsAppUrl(settings.whatsappNumber, text);
-      if (!url) throw new Error("bad number");
-      if (tab) { tab.opener = null; tab.location.href = url; } else window.location.href = url;
-      // The cart is deliberately NOT cleared: nothing is ordered until you send the message and we confirm.
-    } catch {
-      tab?.close();
-      setError("We could not prepare your WhatsApp order. Please try again.");
+      // Login first (opens the Login modal for guests), then the server re-checks prices / stock and records the order
+      // inquiry. Nothing is ordered until you send the message and we confirm. The cart is deliberately NOT cleared.
+      // The Login modal returns to this page and the checkout resumes; a checkout started elsewhere uses /cart?checkout=1.
+      showResult(await start(lines(), "/cart"));
     } finally {
       setChecking(false);
     }
   };
+
+  // Back from Login with ?checkout=1: record the order once the session and the cart are ready, then offer WhatsApp
+  // (a link the customer taps: browsers block tabs opened without a click).
+  const showResultRef = useRef(showResult);
+  useEffect(() => { showResultRef.current = showResult; });
+  useEffect(() => { // ?checkout=1: arrived from a Login page with a checkout to finish (read once, then removed)
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("checkout") !== "1") return;
+    pending.current = true;
+    url.searchParams.delete("checkout");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+  // Logged in now: record the order the customer started, then offer WhatsApp (a link the customer taps: browsers block
+  // tabs opened without a click).
+  useEffect(() => {
+    if (!pending.current || session !== "ready" || items.length === 0 || !settings.ready) return;
+    pending.current = false;
+    const wanted = items.map(toServer);
+    void (async () => {
+      await Promise.resolve(); // state updates happen after the effect, not inside it
+      setChecking(true);
+      try { showResultRef.current(await prepare(wanted)); }
+      catch { setError("We could not prepare your WhatsApp order. Please try again."); }
+      finally { setChecking(false); }
+    })();
+  }, [session, items, settings.ready, prepare]);
 
   if (items.length === 0) {
     return (
@@ -187,6 +218,15 @@ export default function CartPage() {
               <BoutiqueWhatsAppIcon width={20} height={20} />{checking ? "Checking stock…" : "WhatsApp Checkout"}
             </button>
             {settings.ready && !settings.whatsappNumber && <p className="cart_wa_unavailable">WhatsApp ordering is not available right now.</p>}
+            {(session === "guest" || session === "unverified") && !placed && <p className="cart_login_note">You&apos;ll log in (or create an account) before checkout. Your cart stays as it is.</p>}
+            {placed && (
+              <div className="cart_placed" role="status" aria-live="polite">
+                <p className="cart_placed_title">Order <strong>{placed.order.reference}</strong> is ready to send</p>
+                <p>Status: {placed.order.statusLabel}. We confirm availability, shipping and payment with you on WhatsApp.</p>
+                {placed.whatsappUrl && <a className="cart_cta cart_cta_wa" href={placed.whatsappUrl} target="_blank" rel="noopener noreferrer"><BoutiqueWhatsAppIcon width={20} height={20} />Continue to WhatsApp</a>}
+                <Link href={`/my-account/orders/${placed.order.reference}`} className="cart_placed_link">View in My Orders</Link>
+              </div>
+            )}
             <Link href="/collections" className="cart_cta cart_cta_secondary">Continue shopping</Link>
             <ul className="cart_howto" aria-label="How ordering works">
               <li><CheckDot /><span><strong>Shipping</strong> is confirmed on WhatsApp for your PIN code.</span></li>

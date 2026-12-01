@@ -76,9 +76,12 @@ test("suit page wires metadata; cart + Buy on WhatsApp pass product links; share
   const page = fs.readFileSync("src/app/suits/[id]/page.tsx", "utf8");
   assert.match(page, /export async function generateMetadata/);
   // the product link opens the chosen image variant (?v=…) when the line has one
-  assert.match(fs.readFileSync("src/pages/CartPage/CartPage.tsx", "utf8"), /url: variantPageUrl\(suitPublicUrl\(i\.id\), i\.variantId\)/);
+  // Cart and "Buy on WhatsApp" are logged-in checkouts: the server builds the message (with the order reference) from the
+  // database, and the product link opens the ordered design
+  assert.match(fs.readFileSync("src/lib/inquiryService.ts", "utf8"), /url: variantPageUrl\(suitPublicUrl\(String\(l\.suitId\)\), l\.variantId \? String\(l\.variantId\) : undefined\)/);
+  assert.match(fs.readFileSync("src/pages/CartPage/CartPage.tsx", "utf8"), /start\(lines\(\), "\/cart"\)/);
   const detail = fs.readFileSync("src/pages/SuitDetailPage/SuitDetailPage.tsx", "utf8");
-  assert.match(detail, /url: variantPageUrl\(suitPublicUrl\(suit\.id\), variant\?\.id\)/);
+  assert.match(detail, /const buyLines = \(n = safeQty\) => \[\{ id: suit\.id, \.\.\.\(variant \? \{ variantId: variant\.id \} : \{\}\), quantity: n \}\];/);
   assert.match(detail, /<ShareProductButton /);
   const share = fs.readFileSync("src/components/shop/ShareProductButton.tsx", "utf8");
   const calls = [...share.matchAll(/navigator\.share\(/g)].length;

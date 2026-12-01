@@ -24,8 +24,10 @@ const safeLink = (url?: string) => {
 
 export const DEFAULT_BOUTIQUE_NAME = "Sara Royal Boutique";
 
-export function buildOrderMessage(lines: WaLine[], boutiqueName = DEFAULT_BOUTIQUE_NAME): string {
+/** `reference`: the online order reference (SRW-…) from a logged-in checkout, so the boutique can find it in Admin. */
+export function buildOrderMessage(lines: WaLine[], boutiqueName = DEFAULT_BOUTIQUE_NAME, options: { reference?: string } = {}): string {
   const total = lines.reduce((s, l) => s + l.unitPricePaise * l.quantity, 0);
+  const reference = options.reference && /^[A-Z]{2,4}-\d{4}-\d{4,6}$/.test(options.reference) ? options.reference : "";
   const body = lines.map((l, i) =>
     [
       `${i + 1}. ${l.name}`,
@@ -41,6 +43,7 @@ export function buildOrderMessage(lines: WaLine[], boutiqueName = DEFAULT_BOUTIQ
   return [
     `Hello ${boutiqueName},`,
     "",
+    ...(reference ? [`Order reference: ${reference}`, ""] : []),
     lines.length === 1 ? "I would like to order this unstitched suit:" : "I would like to order these unstitched suits:",
     "",
     body.join("\n\n"),

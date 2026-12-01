@@ -10,8 +10,8 @@ import { fetchSuit, type PublicSuitDetail, type PublicSuitVariant } from "@/lib/
 import { lineKey } from "@/lib/cartCore";
 import { cartStore } from "@/lib/cartStore";
 import { useCart, useShopSettings } from "@/lib/useShop";
-import { buildOrderMessage, buildWhatsAppUrl, variantPageUrl } from "@/lib/suitWhatsapp";
-import { suitPublicUrl } from "@/lib/siteUrl";
+import { useWhatsAppCheckout } from "@/components/shop/useWhatsAppCheckout";
+import type { CheckoutOrder, CheckoutResult } from "@/lib/customerAuth/checkoutClient";
 import SuitImageLightbox from "@/components/shop/SuitImageLightbox";
 import ShareProductButton from "@/components/shop/ShareProductButton";
 import TryOnPanel, { SparkleIcon } from "@/components/tryOn/TryOnPanel";
@@ -77,6 +77,10 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
   const previewOpener = useRef<HTMLElement | null>(null); // the thumbnail that opened it: focus goes back there on close (Safari does not focus buttons on click)
   const [qty, setQty] = useState(1);
   const [message, setMessage] = useState("");
+  const [buying, setBuying] = useState(false);
+  const [placed, setPlaced] = useState<{ order: CheckoutOrder; whatsappUrl: string | null } | null>(null);
+  const resumedBuy = useRef(false);
+  const { session, start, prepare } = useWhatsAppCheckout();
   const cart = useCart();
   const settings = useShopSettings();
   const [tryOn, setTryOn] = useState<TryOnConfig | null>(null);
@@ -142,13 +146,50 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
     else setMessage(r.capped ? `Added ${r.added}. Only ${maxQuantity} are available in total.` : `Added ${r.added} to your cart.`);
   };
 
-  const buyOnWhatsApp = () => {
-    const line = { name: suit.name, sku: suit.sku, quantity: safeQty, unitPricePaise: suit.salePricePaise, url: variantPageUrl(suitPublicUrl(suit.id), variant?.id), ...(variant ? { variant: variant.code, image: variant.cover } : {}) };
-    const text = buildOrderMessage([line], settings.boutiqueName || undefined);
-    const url = settings.whatsappNumber ? buildWhatsAppUrl(settings.whatsappNumber, text) : null;
-    if (!url) return setMessage("WhatsApp ordering is not available right now.");
-    window.open(url, "_blank", "noopener,noreferrer"); // opens a prefilled chat only: no order, no stock change, cart untouched
+  // "Buy on WhatsApp" = a logged-in checkout of just this design and quantity (the cart is not touched). Guests log in
+  // first and come back here with ?buy=<qty>; the order is then recorded and WhatsApp offered (see useWhatsAppCheckout).
+  const buyLines = (n = safeQty) => [{ id: suit.id, ...(variant ? { variantId: variant.id } : {}), quantity: n }];
+  const showBuy = (r: CheckoutResult | null) => {
+    if (!r) { resumedBuy.current = false; setPendingBuy(safeQty); return; } // the Login modal opened: resume after login
+    if (r.ok) { setPlaced({ order: r.order, whatsappUrl: r.whatsappUrl }); setMessage(r.whatsappUrl ? "" : "WhatsApp ordering is not available right now. Your order request was saved."); }
+    else setMessage(r.message);
   };
+  const buyOnWhatsApp = async () => {
+    setMessage(""); setPlaced(null);
+    if (settings.ready && !settings.whatsappNumber) return setMessage("WhatsApp ordering is not available right now.");
+    setBuying(true);
+    // the Login modal returns to this page; the purchase then resumes (pendingBuy)
+    try { showBuy(await start(buyLines(), `/suits/${suit.id}${variant ? `?v=${variant.id}` : ""}`)); } finally { setBuying(false); }
+  };
+  const variantForBuy = variant?.id;
+  const [pendingBuy, setPendingBuy] = useState(0); // quantity of a "Buy on WhatsApp" waiting for login
+  useEffect(() => { // ?buy=<qty>: arrived from a Login page with a purchase to finish (read once, then removed)
+    const url = new URL(window.location.href);
+    const n = Math.floor(Number(url.searchParams.get("buy")));
+    if (!n) return;
+    url.searchParams.delete("buy");
+    window.history.replaceState(window.history.state, "", url);
+    void Promise.resolve().then(() => setPendingBuy(n));
+  }, []);
+  useEffect(() => {
+    if (resumedBuy.current || session !== "ready" || !settings.ready) return;
+    const n = pendingBuy;
+    if (!n) return;
+    resumedBuy.current = true;
+    const q = Math.max(1, Math.min(n, maxQuantity || 1));
+    void (async () => {
+      await Promise.resolve(); // state updates happen after the effect, not inside it
+      setQty(q);
+      if (!inStock) { setMessage(variantForBuy ? "This design is out of stock." : "This suit is out of stock."); return; }
+      setBuying(true);
+      try {
+        const r = await prepare([{ id: suit.id, ...(variantForBuy ? { variantId: variantForBuy } : {}), quantity: q }]);
+        if (r.ok) { setPlaced({ order: r.order, whatsappUrl: r.whatsappUrl }); setMessage(r.whatsappUrl ? "" : "WhatsApp ordering is not available right now. Your order request was saved."); }
+        else setMessage(r.message);
+      } catch { setMessage("We could not prepare your WhatsApp order. Please try again."); }
+      finally { setBuying(false); }
+    })();
+  }, [pendingBuy, session, settings.ready, maxQuantity, inStock, variantForBuy, prepare, suit.id]);
 
   const waDisabled = !inStock || (settings.ready && !settings.whatsappNumber);
 
@@ -230,8 +271,19 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
             {message && <div className="shop_notice mt-3" role="status">{message} <Link href="/cart" className="shop_link_btn" style={{ color: "var(--boutique-gold)" }}>View cart</Link></div>}
             <div className="shop_actions">
               <button type="button" className="shop_btn shop_btn_solid" onClick={addToCart} disabled={!inStock}>Add to Cart</button>
-              <button type="button" className="shop_btn shop_btn_wa" onClick={buyOnWhatsApp} disabled={waDisabled}>Buy on WhatsApp</button>
+              <button type="button" className="shop_btn shop_btn_wa" onClick={buyOnWhatsApp} disabled={waDisabled || buying} aria-busy={buying || undefined}>{buying ? "Checking stock…" : "Buy on WhatsApp"}</button>
             </div>
+            {(session === "guest" || session === "unverified") && inStock && !placed && <p className="shop_pd_login_note">Buying on WhatsApp asks you to log in first.</p>}
+            {placed && (
+              <div className="shop_pd_placed" role="status" aria-live="polite">
+                <p className="shop_pd_placed_title">Order <strong>{placed.order.reference}</strong> is ready to send</p>
+                <p>Status: {placed.order.statusLabel}. We confirm availability, shipping and payment with you on WhatsApp.</p>
+                <div className="shop_pd_placed_actions">
+                  {placed.whatsappUrl && <a className="shop_btn shop_btn_wa" href={placed.whatsappUrl} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>}
+                  <Link href={`/my-account/orders/${placed.order.reference}`} className="shop_btn">View in My Orders</Link>
+                </div>
+              </div>
+            )}
             {tryOn && (
               <>
                 <button type="button" className="tryon_open_btn" onClick={() => setTryOnOpen(true)} aria-haspopup="dialog">
@@ -244,9 +296,9 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
             {!inStock && <p className="text-muted small mt-2">{variant ? "This design is currently out of stock. Please choose another design." : "This suit is currently out of stock."}</p>}
             {settings.ready && !settings.whatsappNumber && <p className="text-muted small mt-2">WhatsApp ordering is not available right now.</p>}
             <p className="text-muted small mt-3">Shipping charges are confirmed on WhatsApp for your PIN code. Payment: Cash on Delivery or Prepaid UPI.</p>
-          </Col>
-          {suit.referenceImages.length > 0 && (
-            <Col xs={12} md={12}>
+          
+            {suit.referenceImages.length > 0 && (
+            <div>
               <section className="shop_ref" aria-label="Stitched reference">
                 <h3>Stitched / styling reference</h3>
                 <p>Examples of how this fabric can look once stitched. These photos show styling only, not the unstitched fabric you will receive.</p>
@@ -261,8 +313,10 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
                 </div>
                 <SuitImageLightbox images={suit.referenceImages} index={preview} label={`${suit.name} stitched reference`} onIndexChange={setPreview} onClose={() => { setPreview(null); requestAnimationFrame(() => previewOpener.current?.focus({ preventScroll: true })); }} />
               </section>
-            </Col>
+            </div>
           )}
+          </Col>
+        
         </Row>
 
         {suit.related.length > 0 && (

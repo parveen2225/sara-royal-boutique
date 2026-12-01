@@ -10,6 +10,7 @@ import Design from "@/models/Design";
 import DesignCategory from "@/models/DesignCategory";
 import DesignSubcategory from "@/models/DesignSubcategory";
 import SuitReturn from "@/models/SuitReturn";
+import OrderInquiry from "@/models/OrderInquiry";
 
 type Q = { countDocuments: (f: Record<string, unknown>) => Promise<number> };
 
@@ -34,6 +35,7 @@ export async function isUrlReferenced(url: string, opts: { excludeSuitId?: strin
     [DesignCategory as unknown as Q, { image: url }],
     [DesignSubcategory as unknown as Q, { image: url }],
     [SuitReturn as unknown as Q, { "photos.url": url }],
+    [OrderInquiry as unknown as Q, { "items.image": url }], // customers' order history shows the photo they ordered
   ];
   for (const [model, filter] of checks) if ((await model.countDocuments(filter)) > 0) return true;
   return false;

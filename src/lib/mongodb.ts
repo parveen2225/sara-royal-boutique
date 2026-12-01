@@ -25,7 +25,25 @@ const getMongoUri = (): string => {
 export const isMongoConfigured = (): boolean => VALID_SCHEME.test(getMongoUri());
 
 // TLS is required for every remote host (Atlas); only loopback servers (local dev / isolated tests) skip it.
-const isLoopbackUri = (uri: string): boolean => /^mongodb:\/\/(?:[^@/]*@)?(?:127\.0\.0\.1|localhost)(?::\d+)?(?:[/?]|$)/i.test(uri);
+export const isLoopbackUri = (uri: string): boolean => /^mongodb:\/\/(?:[^@/]*@)?(?:127\.0\.0\.1|localhost)(?::\d+)?(?:[/?]|$)/i.test(uri);
+
+/** Where a MongoDB URI points, without credentials: "local 127.0.0.1:27018/sara_dev" or "remote <host>". */
+export const describeMongoTarget = (uri: string = getMongoUri()): string => {
+  const m = /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)(?:\/([^?]*))?/i.exec(uri);
+  if (!m) return "not configured";
+  return isLoopbackUri(uri) ? `local ${m[1]}/${m[2] || "(default db)"}` : `remote ${m[1].replace(/^[^.]+\./, "*.")}`;
+};
+
+/**
+ * Development safety: a server started with DEV_DB_LOCAL_ONLY=1 (`npm run dev:local`, the backend the mobile app uses in
+ * development) may only talk to a database on this machine. A remote URI (e.g. the live Atlas cluster picked up from an
+ * env file) is refused before any connection is opened, so nothing can be read from or written to production by accident.
+ */
+export const assertDatabaseAllowed = (uri: string = getMongoUri()): void => {
+  if (process.env.DEV_DB_LOCAL_ONLY === "1" && !isLoopbackUri(uri)) {
+    throw new Error(`Refusing to connect: DEV_DB_LOCAL_ONLY=1 allows only a local database, but MONGODB_URI points at ${describeMongoTarget(uri)}.`);
+  }
+};
 
 const getMongoOptions = (): mongoose.ConnectOptions => {
   const caFile = process.env.MONGODB_TLS_CA_FILE?.trim();
@@ -135,6 +153,8 @@ export default async function connectMongo(): Promise<typeof mongoose> {
       "MongoDB is not configured. Set MONGODB_URI in .env.local (e.g. mongodb://127.0.0.1:27017/boutique)",
     );
   }
+
+  assertDatabaseAllowed(uri);
 
   if (cache.conn) return cache.conn;
 

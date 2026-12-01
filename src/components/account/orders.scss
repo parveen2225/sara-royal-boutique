@@ -1,0 +1,76 @@
+// My Orders (My Account) and Order Details. Theme tokens only, so Dark / Light follow the site theme.
+.acct_status {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.18rem 0.65rem; border-radius: 999px; white-space: nowrap;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; border: 1px solid var(--boutique-border);
+  color: var(--boutique-gold-text); background: rgba(201, 168, 76, 0.12);
+  &.is_awaiting_confirmation { color: var(--boutique-text); background: rgba(201, 168, 76, 0.06); border-style: dashed; }
+  &.is_shipped, &.is_delivered { color: #1a1208; background: var(--boutique-gold); border-color: var(--boutique-gold); }
+  &.is_cancelled { color: var(--boutique-muted); background: transparent; }
+}
+
+.acct_orders {
+  margin-top: 1.5rem;
+  &_loading { margin: 0; color: var(--boutique-muted); font-size: 0.9rem; }
+  &_empty { display: grid; gap: 0.8rem; justify-items: start; p { margin: 0; color: var(--boutique-muted); font-size: 0.92rem; line-height: 1.55; } }
+}
+
+.acct_order {
+  &_list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+  &_row {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem; padding: 0.75rem 0.9rem; border-radius: 1rem;
+    border: 1px solid var(--boutique-border); background: rgba(201, 168, 76, 0.04); color: inherit; text-decoration: none;
+    transition: border-color 0.18s ease, background 0.18s ease;
+    &:hover { border-color: var(--boutique-gold); background: rgba(201, 168, 76, 0.09); color: inherit; }
+    &:focus-visible { outline: 2px solid var(--boutique-gold); outline-offset: 2px; }
+    @media (max-width: 575.98px) { grid-template-columns: auto 1fr; .acct_order_side { grid-column: 2; justify-items: start; text-align: left; } }
+  }
+  &_thumb {
+    position: relative; display: grid; place-items: center; flex: none; overflow: hidden; border-radius: 0.7rem;
+    background: var(--boutique-surface-hover); border: 1px solid var(--boutique-border); color: var(--boutique-gold-text);
+    img { object-fit: cover; }
+  }
+  &_main { display: grid; gap: 0.25rem; min-width: 0; }
+  &_top { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  &_ref { font-size: 0.95rem; letter-spacing: 0.02em; color: var(--boutique-text); }
+  &_name { font-size: 0.92rem; color: var(--boutique-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &_meta {
+    display: flex; flex-wrap: wrap; gap: 0.25rem 0.85rem; margin: 0; font-size: 0.78rem; color: var(--boutique-muted);
+    span { display: inline-flex; align-items: center; gap: 0.3rem; }
+  }
+  &_side { display: grid; gap: 0.1rem; justify-items: end; text-align: right; strong { font-size: 1rem; color: var(--boutique-text); } small { font-size: 0.72rem; color: var(--boutique-muted); } }
+
+  // details page
+  &_page .acct_grid { margin-top: 1.5rem; }
+  &_head {
+    display: grid; grid-template-columns: 1fr auto; gap: 1rem 1.5rem; align-items: start;
+    @media (max-width: 575.98px) { grid-template-columns: 1fr; }
+  }
+  &_title { font-family: var(--font-display); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 700; margin: 0 0 0.3rem; color: var(--boutique-text); letter-spacing: 0.02em; }
+  &_date { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: 0.85rem; color: var(--boutique-muted); }
+  &_status { display: grid; gap: 0.4rem; justify-items: end; text-align: right; max-width: 18rem;
+    p { margin: 0; font-size: 0.82rem; color: var(--boutique-muted); line-height: 1.5; }
+    @media (max-width: 575.98px) { justify-items: start; text-align: left; } }
+  &_items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem;
+    li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; padding-bottom: 0.8rem; border-bottom: 1px solid var(--boutique-border);
+      &:last-child { border-bottom: 0; padding-bottom: 0; } > strong { color: var(--boutique-text); }
+      @media (max-width: 575.98px) { grid-template-columns: auto 1fr; > strong { grid-column: 2; } } }
+  }
+  &_item_name { font-weight: 600; color: var(--boutique-text); text-decoration: none; &:hover { color: var(--boutique-gold-text); } }
+}
+
+.acct_back { display: inline-block; margin-bottom: 1rem; font-size: 0.88rem; font-weight: 600; color: var(--boutique-gold-text); text-decoration: none; &:hover { text-decoration: underline; } }
+
+.acct_steps_bar {
+  grid-column: 1 / -1; list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem;
+  li { display: grid; gap: 0.4rem; font-size: 0.72rem; color: var(--boutique-muted); text-align: center;
+    span { height: 4px; border-radius: 999px; background: var(--boutique-border); }
+    &.is_done { color: var(--boutique-text); font-weight: 600; span { background: var(--boutique-gold); } } }
+  @media (max-width: 420px) { li { font-size: 0.62rem; } }
+}
+
+.acct_summary_rows {
+  margin: 0; display: grid; gap: 0.6rem;
+  > div { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.92rem; dt { color: var(--boutique-muted); font-weight: 500; } dd { margin: 0; color: var(--boutique-text); font-weight: 600; text-align: right; } }
+  .is_total { padding-top: 0.6rem; border-top: 1px solid var(--boutique-border); dt, dd { color: var(--boutique-text); font-weight: 700; font-size: 1.05rem; } }
+}
+.acct_hint_text.is_left { margin: 0; text-align: left; line-height: 1.5; }

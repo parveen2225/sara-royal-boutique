@@ -1,6 +1,9 @@
 import type { NextRequest } from "next/server";
 import connectMongo, { isMongoConfigured } from "@/lib/mongodb";
 import UnstitchedSuit from "@/models/UnstitchedSuit";
+// populate("categoryIds") needs the SuitCategory model registered; without this import a fresh server process answered
+// every suit page with 500 until some other route happened to load it.
+import "@/models/SuitCategory";
 import { jsonError, jsonOk } from "@/lib/api/utils";
 import { isObjectId } from "@/lib/validation";
 import { toPublicDetail, toPublicListItem } from "@/lib/publicSuits";

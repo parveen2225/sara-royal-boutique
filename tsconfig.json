@@ -38,7 +38,13 @@
     ".next-ui/types/**/*.ts",
     ".next-ui/dev/types/**/*.ts",
     ".next-wa/types/**/*.ts",
-    ".next-wa/dev/types/**/*.ts"
+    ".next-wa/dev/types/**/*.ts",
+    ".next-devlocal/types/**/*.ts",
+    ".next-devlocal/dev/types/**/*.ts",
+    ".next-home/types/**/*.ts",
+    ".next-home/dev/types/**/*.ts",
+    ".next-prod/types/**/*.ts",
+    ".next-prod/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

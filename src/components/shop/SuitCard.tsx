@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import Link from "next/link";
 import { cartStore } from "@/lib/cartStore";
 import { cartAddFeedback, type CartFeedback } from "@/lib/cartFeedback";
 import ShoppingBagIcon from "./ShoppingBagIcon";
 import { formatInrPaise } from "@/lib/money";
+import { designCountLabel } from "@/lib/suitDisplay";
 import type { PublicSuitListItem } from "@/lib/shopApi";
 import "./shop.scss";
 
@@ -24,6 +25,9 @@ export function SuitPrice({ salePricePaise, originalPricePaise, discountPercent 
   );
 }
 
+/** `sizes` of the card photo: what the browser needs to pick the right resolution (a swipeable Home row uses wider cards). */
+const CARD_SIZES = "(max-width: 575px) 50vw, (max-width: 991px) 33vw, 25vw";
+
 type Feedback = CartFeedback | null;
 
 /** Adds one unit with the shared cart logic (merges with an existing line, never exceeds stock). */
@@ -35,8 +39,9 @@ const addOne = (suit: PublicSuitListItem): Feedback =>
  * place. They are buttons NEXT TO the photo link (not inside it), so they never navigate. Without it the card is unchanged.
  * `designLinks` (Home): when the chosen thumbnail is a design's photo, that design becomes the card's selection: its code
  * (and "Sold out") shows on the photo, and the photo / title / Choose Design / View Details links open that design (?v=).
+ * `priority` (first row of Collections): the photo is the page's main content, so it loads right away instead of lazily.
  */
-export default function SuitCard({ suit, gallery = false, designLinks = false }: { suit: PublicSuitListItem; gallery?: boolean; designLinks?: boolean }) {
+export default function SuitCard({ suit, gallery = false, designLinks = false, priority = false, sizes = CARD_SIZES }: { suit: PublicSuitListItem; gallery?: boolean; designLinks?: boolean; priority?: boolean; sizes?: string }) {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const photos = gallery ? (suit.images ?? []).filter(Boolean) : [];
   const withThumbs = photos.length > 1;
@@ -56,7 +61,7 @@ export default function SuitCard({ suit, gallery = false, designLinks = false }:
   const media = (
     <Link href={linkHref} className="shop_card_media" aria-label={design ? `${suit.name}, design ${design.code}` : suit.name}>
       {mainPhoto ? (
-        <Image src={mainPhoto} alt={withThumbs ? `${suit.name}, photo ${shown + 1}` : suit.name} fill sizes="(max-width: 575px) 50vw, (max-width: 991px) 33vw, 25vw" className="shop_card_img" />
+        <Image src={mainPhoto} alt={withThumbs ? `${suit.name}, photo ${shown + 1}` : suit.name} fill sizes={sizes} className="shop_card_img" priority={priority} />
       ) : (
         <span className="shop_card_noimg">No photo</span>
       )}
@@ -86,7 +91,7 @@ export default function SuitCard({ suit, gallery = false, designLinks = false }:
       ) : media}
       <div className="shop_card_body">
         <h3 className="shop_card_title"><Link href={linkHref}>{suit.name}</Link></h3>
-        <p className="shop_card_meta">{suit.sku}{suit.fabric ? ` · ${suit.fabric}` : ""}{variantCount > 0 ? ` · ${variantCount} designs` : ""}</p>
+        <p className="shop_card_meta">{suit.sku}{suit.fabric ? ` · ${suit.fabric}` : ""}{variantCount > 0 ? ` · ${designCountLabel(variantCount)}` : ""}</p>
         <SuitPrice {...suit} />
         <div className="shop_card_actions">
           {variantCount > 0 && suit.inStock ? (

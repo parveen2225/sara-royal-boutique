@@ -21,7 +21,7 @@ import {
 } from "@/assets/icons/svgIcon";
 import "./Header.scss";
 import Image from "next/image";
-import logo from "../../../../public/images/logo_3.png";
+import logo from "../../../../public/images/flat_logo.png";
 import logoIcon from "../../../../public/images/logo_icon.png";
 
 const NAV_LINKS = [

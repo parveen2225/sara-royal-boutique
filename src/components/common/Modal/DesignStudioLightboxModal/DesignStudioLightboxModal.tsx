@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import { motion, AnimatePresence } from "framer-motion";
 import type { StudioDesign } from "@/lib/admin/types";
 import { buildDesignStudioWhatsAppUrl } from "@/utils/whatsapp";

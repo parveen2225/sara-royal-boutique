@@ -40,7 +40,7 @@ const Footer: React.FC<{ clipX?: boolean }> = ({ clipX = false }) => {
           </Col>
 
           <Col xs={6} md={3} lg={2}>
-            <h6 className="footer_heading">Quick Links</h6>
+            <h2 className="footer_heading">Quick Links</h2>
             <ul className="footer_links_list">
               {FOOTER_LINKS.map(({ label, href }) => (
                 <li key={href}>
@@ -53,7 +53,7 @@ const Footer: React.FC<{ clipX?: boolean }> = ({ clipX = false }) => {
           </Col>
 
           <Col xs={6} md={4} lg={3}>
-            <h6 className="footer_heading">Connect With Us</h6>
+            <h2 className="footer_heading">Connect With Us</h2>
             <div className="footer_social">
               <a
                 href={INSTAGRAM_URL}
@@ -92,7 +92,7 @@ const Footer: React.FC<{ clipX?: boolean }> = ({ clipX = false }) => {
 
           <Col xs={12} md={12} lg={3}>
             <div className="footer_order_cta">
-              <h6 className="footer_heading">Place an Order</h6>
+              <h2 className="footer_heading">Place an Order</h2>
               <p className="footer_order_text">
                 All designs are custom stitched to your measurements.
               </p>

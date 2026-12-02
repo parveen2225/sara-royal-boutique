@@ -1,4 +1,5 @@
 @use "../assets/theme/_var.scss" as *;
+@use "../assets/theme/_contrast.scss";
 
 // Fluid typography tokens (see assets/theme/_typography.scss for the mixins that use them). Theme independent.
 // Each value is clamp(min, preferred, max): it grows smoothly with the viewport, so there are no jumps between breakpoints.
@@ -20,8 +21,8 @@
 }
 
 * {
-  &:focus,
-  &:focus-visible {
+  // Mouse / touch focus stays quiet; keyboard focus gets a visible ring (see the :focus-visible rule below).
+  &:focus:not(:focus-visible) {
     outline: none;
     box-shadow: none;
   }
@@ -137,9 +138,7 @@ button {
   padding: 0;
   background-color: transparent;
 
-  &:focus,
-  &:focus-within,
-  &:focus-visible,
+  &:focus:not(:focus-visible),
   &:active {
     outline: none;
     box-shadow: none;
@@ -532,4 +531,41 @@ textarea {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+// Keyboard focus: one consistent ring on every interactive element of the public site, in the theme's readable gold.
+// Components that define their own :focus-visible style keep it (their selectors are more specific).
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--boutique-gold-text, var(--gold));
+  outline-offset: 2px;
+}
+
+// Skip navigation: the first thing a keyboard user tabs to; hidden until it has focus.
+.skip_link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3000;
+  padding: 0.7rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--boutique-surface, #fff);
+  color: var(--boutique-gold-text, var(--gold));
+  font-weight: 700;
+  border: 2px solid var(--boutique-gold-text, var(--gold));
+  transform: translateY(-200%);
+
+  &:focus,
+  &:focus-visible {
+    transform: translateY(0);
+  }
+}
+
+// The skip link's target: focused programmatically only, so it needs no ring.
+#main-content:focus {
+  outline: none;
 }

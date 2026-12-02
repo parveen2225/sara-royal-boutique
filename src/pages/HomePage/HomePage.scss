@@ -189,18 +189,6 @@
   }
 }
 
-// Suit rails (Featured / New arrivals): their classes live in shop.scss (shared with Collections), so the layout fixes are scoped to
-// the two homepage sections by id. Tablet: 4 suits as 2 x 2 (a 3-column grid left one orphaned card). Any width: when there are fewer
-// suits than columns, the row is centred instead of hugging the left edge.
-#featured-suits,
-#new-arrivals {
-  .row { justify-content: center; }
-
-  @media (min-width: 768px) and (max-width: 991.98px) {
-    .row > .col-md-4 { flex: 0 0 auto; width: 50%; }
-  }
-}
-
 // Large screens: the 1320px Bootstrap container left the page looking small and lost in a 1920px window. Home only.
 .home_page {
   @media (min-width: 1600px) { .container { max-width: 1480px; } }

@@ -22,8 +22,10 @@ const ConditionalLayout: React.FC<ConditionalLayoutProps> = ({ children }) => {
   return (
     // The launcher is inert (and loads nothing) until the account icon is clicked; admin pages never use it.
     <AuthLauncherProvider>
+      {!isAdmin && <a href="#main-content" className="skip_link">Skip to main content</a>}
       {!isAdmin && <Header />}
-      {children}
+      {/* The page's single main landmark (the skip link's target). Admin pages have their own layout and landmark. */}
+      {isAdmin ? children : <main id="main-content" tabIndex={-1}>{children}</main>}
       {!isAdmin && <Footer clipX={footerClipsX(pathname)} />}
     </AuthLauncherProvider>
   );

@@ -150,7 +150,7 @@ export function OrderDetailsView({ reference }: { reference: string }) {
   const o = order;
   const at = STEPS.indexOf(o.status);
   return (
-    <main className="acct_page acct_account acct_order_page">
+    <div className="acct_page acct_account acct_order_page">
       <div className="container">
         <Link href="/my-account#my-orders" className="acct_back">← My Orders</Link>
         <section className="acct_panel acct_order_head">
@@ -205,6 +205,6 @@ export function OrderDetailsView({ reference }: { reference: string }) {
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

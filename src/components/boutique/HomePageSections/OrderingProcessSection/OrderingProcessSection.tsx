@@ -50,9 +50,9 @@ const OrderingProcessSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="ordering_steps_rail" role="list" aria-label="Ordering steps">
+        <div className="ordering_steps_rail" role="list" aria-label="Ordering steps" tabIndex={0}>
           {STEPS.map((item) => (
-            <article key={item.step} className="ordering_step_chip" role="listitem">
+            <div key={item.step} className="ordering_step_chip" role="listitem">
               <div className="ordering_step_badge">
                 <span className="ordering_step_icon" aria-hidden="true">
                   {item.icon}
@@ -61,7 +61,7 @@ const OrderingProcessSection: React.FC = () => {
               </div>
               <h3 className="ordering_step_title">{item.title}</h3>
               <p className="ordering_step_desc">{item.description}</p>
-            </article>
+            </div>
           ))}
         </div>
       </Container>

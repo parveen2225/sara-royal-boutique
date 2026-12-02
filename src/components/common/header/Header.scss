@@ -646,8 +646,8 @@
 }
 
 // ─── Theme- and state-aware colours ───────────────────────────────────────────────────────────────────────────────
-// Applied only when <Header> sets data-header-tone (see src/lib/headerTone.ts). Routes without it (Collections, About)
-// keep every rule above exactly as before.
+// Applied only when <Header> sets data-header-tone (see src/lib/headerTone.ts). Routes without it (About)
+// keep every rule above exactly as before (now only About).
 //
 //   state                         bar background             links / icons
 //   plain (any scroll) / scrolled themed nav bar (solid)     themed text; gold-TEXT token for active, hover and icons
@@ -711,5 +711,16 @@
     &:hover,
     &.is-open { border-color: var(--hdr-icon); }
     &:focus-visible { outline: 2px solid var(--hdr-icon); outline-offset: 3px; }
+  }
+}
+
+// Phones and tablets: the header's round buttons meet the 44px touch-target size (they were 38-42px). Below 360px wide they keep
+// their old size so the row still fits.
+@media (min-width: 360px) and (max-width: 991px) {
+  .boutique_header {
+    .header_cart_btn,
+    .theme_toggle_btn,
+    .boutique_hamburger { width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; }
+    .header_whatsapp_btn { min-width: 2.75rem; min-height: 2.75rem; }
   }
 }

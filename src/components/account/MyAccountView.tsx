@@ -105,7 +105,7 @@ export default function MyAccountView() {
     const out = async () => { setLeaving(true); await logout().catch(() => undefined); router.replace("/"); };
 
     content = (
-      <main className="acct_page acct_account">
+      <div className="acct_page acct_account">
         <div className="container">
           <section className="acct_hero">
             <div className="acct_avatar" aria-hidden="true"><span>{initialsOf(name, user.email ?? "")}</span></div>
@@ -170,7 +170,7 @@ export default function MyAccountView() {
 
           <MyOrdersPanel />
         </div>
-      </main>
+      </div>
     );
   }
 

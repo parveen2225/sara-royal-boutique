@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import { Container } from "react-bootstrap";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
@@ -11,7 +11,7 @@ import { getReviewAvatarUrl, SARA_ROYAL_GOOGLE_MAPS_URL } from "@/data/googleRev
 import "./TestimonialsSection.scss";
 
 const StarRating: React.FC<{ rating: number }> = ({ rating }) => (
-  <div className="testimonial_stars" aria-label={`${rating} out of 5 stars`}>
+  <div className="testimonial_stars" role="img" aria-label={`${rating} out of 5 stars`}>
     {Array.from({ length: 5 }, (_, i) => (
       <span key={i} className={i < rating ? "star filled" : "star"} aria-hidden="true">
         ★

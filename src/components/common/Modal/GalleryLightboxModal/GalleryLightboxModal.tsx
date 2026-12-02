@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import CommonModal from "@/components/common/Modal/CommonModal";
 import "./GalleryLightboxModal.scss";
 

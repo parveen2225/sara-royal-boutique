@@ -1,12 +1,14 @@
 // Which kind of surface sits behind the site header at the top of a page, so the header can pick readable colours.
 //   hero  : a dark full-bleed photo hero sits behind the (transparent) header -> light text over a dark scrim, themed bar once scrolled
 //   plain : an ordinary themed page background (ivory in the light theme) -> the header is a solid themed bar at all times
-//   undefined : unchanged legacy header styling (Collections and About keep their original, approved appearance)
+//   undefined : unchanged legacy header styling (About keeps its original, approved appearance)
 // Unknown / new routes are "plain" on purpose: a solid themed bar is readable on every page and theme, so a new page can
 // never end up with invisible navigation. Add a route to HERO_PREFIXES only if it really starts with a dark photo hero.
 export type HeaderTone = "hero" | "plain";
 
-const UNCHANGED = /^\/(collections|about)(\/|$)/i;
+// Collections used to be here too, but its legacy header drew WHITE links on the ivory page in the light theme (1.06:1: invisible),
+// so it now uses the themed "plain" bar like the other shop pages. The dark theme looks the same (a dark bar on a dark page).
+const UNCHANGED = /^\/about(\/|$)/i;
 const HERO_PREFIXES = [
   "/stitching", "/design-studio", "/gallery", "/services", "/classes", "/contact",
   "/boutique-classes-punjab", "/designer-suits-kharar", "/ladies-tailor-kharar", "/suit-stitching-kharar",

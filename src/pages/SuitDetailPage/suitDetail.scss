@@ -121,3 +121,47 @@
     &_actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.2rem; .shop_btn { flex: 1 1 12rem; } }
   }
 }
+
+// Premium detail polish (Phase 2): fabric line, spec rows, description sections, delivery block, photo-box finish, phone spacing.
+.shop_detail_page {
+  .shop_fabric_line { margin: 0 0 0.6rem; font-size: var(--type-body); font-weight: 600; color: var(--boutique-text); span { font-weight: 400; color: var(--boutique-muted); } }
+  .shop_sku { margin: 0.3rem 0 0; }
+  .shop_specs {
+    margin: 1.1rem 0 0; padding: 0.35rem 0; border-block: 1px solid var(--boutique-border); gap: 0;
+    li { padding: 0.55rem 0; & + li { border-top: 1px solid var(--boutique-border); } strong { min-width: 7rem; } }
+  }
+  .shop_actions { margin-top: 1.1rem; }
+  .shop_pd_about {
+    display: grid; gap: 1rem; margin-top: 1.6rem;
+    h2 { margin: 0 0 0.35rem; font-size: var(--type-small); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--boutique-muted); }
+    .shop_desc { margin: 0; max-width: 62ch; }
+  }
+  .shop_pd_info {
+    margin-top: 1.4rem; padding: 1rem 1.1rem; border: 1px solid var(--boutique-border); border-radius: 1rem; background: rgba(var(--boutique-panel-ink-rgb), 0.35);
+    h2 { margin: 0 0 0.5rem; font-size: var(--type-small); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--boutique-muted); }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+    li { position: relative; padding-left: 1.15rem; font-size: var(--type-small); line-height: 1.55; color: var(--boutique-text);
+      &::before { content: ""; position: absolute; left: 0.1rem; top: 0.62em; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--boutique-gold); }
+    }
+  }
+
+  // The photo box keeps one size per suit; a photo of other proportions sits whole inside it, and the bars are filled with its own
+  // blurred colours instead of a flat colour. The backdrop is larger than the box and clipped by it (no blurred edges).
+  .shop_pd_main { isolation: isolate; }
+  .shop_pd_main_bg { position: absolute; inset: -14%; z-index: -1; pointer-events: none; }
+  .shop_pd_main_bg_img { object-fit: cover; filter: blur(22px) saturate(1.15); opacity: 0.7; }
+  .shop_pd_count {
+    position: absolute; left: 0.7rem; bottom: 0.7rem; z-index: 1; padding: 0.2rem 0.6rem; border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.74rem; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  .shop_badge_out { z-index: 1; }
+
+  // Phones: tighter, clearer rhythm; room above the footer for the purchase bar.
+  @media (max-width: 767.98px) {
+    padding-bottom: 4.5rem;
+    .shop_crumbs { margin-bottom: 0.85rem; }
+    .shop_pd_gallery { --pd-h: clamp(320px, 56vh, 460px); gap: 0.6rem; }
+    .shop_title { margin-top: 0.1rem; }
+    .shop_specs li strong { min-width: 6rem; }
+  }
+}

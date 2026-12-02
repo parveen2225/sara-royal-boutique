@@ -14,8 +14,9 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm,
 const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-test("header tone: Collections and About keep the legacy header; dark-hero pages are 'hero'; everything else (incl. unknown routes) is 'plain'", () => {
-  for (const p of ["/collections", "/collections/x", "/about", "/About", "/about/"]) assert.equal(headerToneFor(p), undefined, p);
+test("header tone: About keeps the legacy header; dark-hero pages are 'hero'; everything else (incl. Collections, whose legacy header was invisible in the light theme, and unknown routes) is 'plain'", () => {
+  for (const p of ["/about", "/About", "/about/"]) assert.equal(headerToneFor(p), undefined, p);
+  for (const p of ["/collections", "/collections/x", "/collections?page=2"]) assert.equal(headerToneFor(p), "plain", p);
   for (const p of ["/", "/stitching", "/design-studio", "/design-studio/neck-designs", "/design-studio/a/b", "/gallery", "/services", "/classes", "/contact",
     "/boutique-classes-punjab", "/designer-suits-kharar", "/ladies-tailor-kharar", "/suit-stitching-kharar", "/?utm=1"]) assert.equal(headerToneFor(p), "hero", p);
   for (const p of ["/cart", "/suits/abc", "/product/1", "/login", "/signup", "/my-account", "/forgot-password", "/verify-email", "/does-not-exist", "/classesx", "/aboutus", "/collectionsx", null, undefined]) {
@@ -97,6 +98,9 @@ test("scope: restricted pages and shared files are byte-for-byte unchanged (git)
     "src/lib/customerAuth/firebaseClient.ts", "src/lib/customerAuth/verifyToken.ts",
     // bug fix: the suit detail API registers the SuitCategory model it populates (500 on a fresh server process before)
     "src/app/api/suits/[id]/route.ts",
+    // Phase 1 image performance / layout stability (requested; Collections changes allowed for it): the server page gets a
+    // full-height placeholder so the footer cannot jump when the products arrive
+    "src/app/collections/page.tsx",
   ];
   const changed = execFileSync("git", ["status", "--porcelain", "--", ...protectedPaths, ...allowed.map((f) => `:(exclude,literal)${f}`)], { cwd: root, encoding: "utf8" }).trim();
   assert.equal(changed, "", `protected files changed:\n${changed}`);
@@ -160,7 +164,10 @@ test("typography applied: heroes, section headings and previously tiny labels us
 test("homepage layout fixes: tablet hero centred, rails 2x2 on tablet and centred when short, ordering steps 3+2 centred, large-screen container", () => {
   const hero = read("src/components/boutique/HeroSection/HeroSection.scss"); assert.match(hero, /justify-self: center;\s*width: min\(100%, 500px\)/);
   const home = read("src/pages/HomePage/HomePage.scss");
-  assert.match(home, /#featured-suits,\s*#new-arrivals \{\s*\.row \{ justify-content: center; \}/); assert.match(home, /\.col-md-4 \{ flex: 0 0 auto; width: 50%; \}/);
+  // Phase 2: the rails are a centred flex track (2 across on tablets, 4 from 992px, one swipeable row on phones) defined in shop.scss
+  const shop = read("src/components/shop/shop.scss");
+  assert.match(shop, /&_track \{\s*display: flex; flex-wrap: wrap; justify-content: center;/); assert.match(shop, /flex: 0 0 calc\(\(100% - 1rem\) \/ 2\)/);
+  assert.match(shop, /overflow-x: auto; scroll-snap-type: x mandatory/); assert.match(shop, /flex: 0 0 min\(78vw, 290px\)/);
   assert.match(home, /\.home_page \{[\s\S]*max-width: 1480px[\s\S]*max-width: 1640px/);
   assert.match(read("src/pages/HomePage/HomePage.tsx"), /className="boutique_page home_page"/);
   const ord = read("src/components/boutique/HomePageSections/OrderingProcessSection/OrderingProcessSection.scss");
@@ -168,7 +175,7 @@ test("homepage layout fixes: tablet hero centred, rails 2x2 on tablet and centre
 });
 
 test("footer overflow fix is opt-in: every page except About gets it (Collections opted in with its gallery update); About's footer is exactly as before", () => {
-  assert.equal(headerToneFor("/collections"), undefined); assert.equal(headerToneFor("/about"), undefined); // header unchanged on both
+  assert.equal(headerToneFor("/collections"), "plain"); assert.equal(headerToneFor("/about"), undefined); // About's header is unchanged
   for (const p of ["/", "/cart", "/services", "/stitching", "/collections", "/collections?page=2", "/Collections/x"]) assert.equal(footerClipsX(p), true, p);
   for (const p of ["/about", "/About", "/about/"]) assert.equal(footerClipsX(p), false, p);
   assert.match(read("src/components/common/layout/ConditionalLayout.tsx"), /<Footer clipX=\{footerClipsX\(pathname\)\} \/>/);

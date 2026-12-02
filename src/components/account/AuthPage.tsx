@@ -20,7 +20,7 @@ export default function AuthPage({ view }: { view: AuthView }) {
     : null;
 
   return (
-    <main className="acct_stage">
+    <div className="acct_stage">
       <div className="acct_stage_inner" aria-hidden="true">
         <span className="acct_stage_kicker">Sara Royal Boutique</span>
         <span className="acct_stage_line">Elegance in every stitch</span>
@@ -34,6 +34,6 @@ export default function AuthPage({ view }: { view: AuthView }) {
         onClose={() => router.push("/")}
         onAuthenticated={(dest) => router.replace(dest)}
       />
-    </main>
+    </div>
   );
 }

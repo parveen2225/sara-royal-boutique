@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import { Container, Row, Col } from "react-bootstrap";
 import { motion } from "framer-motion";
 import DesignBreadcrumb from "@/components/boutique/DesignStudio/DesignBreadcrumb";

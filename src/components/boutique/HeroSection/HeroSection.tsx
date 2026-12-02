@@ -1,5 +1,5 @@
 import React from "react";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import { getWhatsAppUrl } from "@/utils/whatsapp";
 import { BoutiqueWhatsAppIcon, BoutiqueArrowRightIcon } from "@/assets/icons/svgIcon";
 import CommonButton from "@/components/common/ui/commonButton/CommonButton";
@@ -18,9 +18,11 @@ const DEFAULT_SUBTEXT =
 
 interface HeroSectionProps {
   banner?: HeroBanner | null;
+  /** True until the active banner request has finished: the poster frame stays empty instead of flashing the default poster. */
+  bannerLoading?: boolean;
 }
 
-const HeroSection: React.FC<HeroSectionProps> = ({ banner }) => {
+const HeroSection: React.FC<HeroSectionProps> = ({ banner, bannerLoading = false }) => {
   const headline = banner?.title?.trim() ? banner.title.trim() : DEFAULT_HEADLINE;
   const subtext = banner?.subtitle?.trim() || DEFAULT_SUBTEXT;
   const visualSrc = banner?.image?.trim() || defaultVisual;
@@ -32,7 +34,10 @@ const HeroSection: React.FC<HeroSectionProps> = ({ banner }) => {
 
   return (
     <section className="hero_section" aria-label="Hero">
-      <div className="hero_backdrop" style={{ backgroundImage: 'url("/images/punjabi_3.jpg")' }} />
+      <div className="hero_backdrop" aria-hidden="true">
+        {/* A real <img> (not a CSS background) so the browser can preload, size and serve it as WebP/AVIF. It sits under a dark overlay, so a lower quality is invisible. */}
+        <Image src="/images/punjabi_3.jpg" alt="" fill priority sizes="100vw" quality={60} className="hero_backdrop_image" />
+      </div>
       <div className="hero_overlay" />
       <div className="hero_blur hero_blur_left" aria-hidden="true" />
       <div className="hero_blur hero_blur_right" aria-hidden="true" />
@@ -54,8 +59,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ banner }) => {
             >
               {primaryButtonText}
             </CommonButton>
-            <CommonButton role="link" to="/services" className="hero_btn hero_btn_outline">
-              View Services
+            <CommonButton role="link" to="/collections" className="hero_btn hero_btn_outline">
+              Shop Suits
               <BoutiqueArrowRightIcon width={16} height={16} />
             </CommonButton>
           </div>
@@ -69,15 +74,17 @@ const HeroSection: React.FC<HeroSectionProps> = ({ banner }) => {
 
         <div className="hero_visual" aria-hidden="true">
           <div className="hero_visual_frame">
-            <Image
-              src={visualSrc}
-              alt="Luxury boutique hero"
-              fill
-              sizes="(max-width: 991px) 90vw, 40vw"
-              className="hero_visual_image"
-              priority
-              unoptimized={isRemoteVisual}
-            />
+            {!bannerLoading && (
+              <Image
+                src={visualSrc}
+                alt="Luxury boutique hero"
+                fill
+                sizes="(max-width: 991px) 90vw, 40vw"
+                className="hero_visual_image"
+                priority
+                unoptimized={isRemoteVisual}
+              />
+            )}
             <div className="hero_visual_tint" />
           </div>
 

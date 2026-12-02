@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import { Col, Container, Row } from "react-bootstrap";
 import { getWhatsAppUrl } from "@/utils/whatsapp";
 import { BoutiqueWhatsAppIcon, BoutiqueArrowRightIcon } from "@/assets/icons/svgIcon";

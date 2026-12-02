@@ -17,11 +17,11 @@ import ReelsSection from "@/components/boutique/HomePageSections/ReelsSection/Re
 import TestimonialsSection from "@/components/boutique/HomePageSections/TestimonialsSection/TestimonialsSection";
 import OrderingProcessSection from "@/components/boutique/HomePageSections/OrderingProcessSection/OrderingProcessSection";
 import MeasurementsGuideSection from "@/components/boutique/HomePageSections/MeasurementsGuideSection/MeasurementsGuideSection";
-import SuitsRail from "@/components/shop/SuitsRail";
+import HomeSuitRails from "@/components/shop/HomeSuitRails";
 import "./HomePage.scss";
 
 const HomePage: React.FC = () => {
-  const { banner } = useHeroBanner();
+  const { banner, isLoading: bannerLoading } = useHeroBanner();
   const featuredProducts = usePublicProducts().slice(0, 6);
   const isLoading = useSyncExternalStore(
     loadingStore.subscribe,
@@ -31,9 +31,8 @@ const HomePage: React.FC = () => {
 
   return (
     <div className="boutique_page home_page">
-      <HeroSection banner={banner} />
-      <SuitsRail id="featured-suits" label="✦ Handpicked" title="Featured Unstitched Suits" subtitle="Premium fabrics chosen by our boutique." query={{ featured: true, limit: 4 }} />
-      <SuitsRail id="new-arrivals" label="✦ Just In" title="New Arrivals" subtitle="The latest unstitched suits in our collection." query={{ sort: "newest", limit: 4 }} />
+      <HeroSection banner={banner} bannerLoading={bannerLoading} />
+      <HomeSuitRails />
       <CollectionsSection featuredProducts={featuredProducts} isLoading={isLoading} />
       <ServicesSection />
       <ReelsSection />

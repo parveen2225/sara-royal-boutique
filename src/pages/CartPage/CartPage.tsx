@@ -178,7 +178,7 @@ export default function CartPage() {
                     {i.image && <Image src={i.image} alt="" fill sizes="(max-width: 767px) 96px, 120px" />}
                   </Link>
                   <div className="cart_info">
-                    <h3 className="cart_name"><Link href={itemHref(i)}>{i.name}</Link></h3>
+                    <h2 className="cart_name"><Link href={itemHref(i)}>{i.name}</Link></h2>
                     <p className="cart_meta"><span className="cart_sku">{i.variantId && i.variantCode ? `Design ${i.variantCode}` : i.sku}</span><span className="cart_unit"><strong>{formatInrPaise(i.unitPricePaise)}</strong> each</span></p>
                     {issues[key] && <p className="cart_issue" role="alert"><AlertDot /><span>{ISSUE_TEXT[issues[key]]}</span></p>}
                     {i.maxQuantity > 0 ? <QuantityStepper value={i.quantity} max={i.maxQuantity} onChange={(n) => cartStore.setQuantity(key, n)} label={`Quantity of ${i.name}`} /> : <span className="cart_unavailable">Unavailable</span>}

@@ -181,7 +181,7 @@
     .footer_copyright,
     .footer_made_with {
       font-size: 0.8rem;
-      color: rgba(240, 230, 204, 0.45);
+      color: rgba(240, 230, 204, 0.68); // was 0.45 (3.8:1); now >= 7:1 on the footer background in both themes
       margin: 0;
     }
 

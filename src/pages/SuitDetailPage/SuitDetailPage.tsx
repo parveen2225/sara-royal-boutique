@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import Link from "next/link";
 import { Col, Container, Row } from "react-bootstrap";
 import SuitCard, { SuitPrice } from "@/components/shop/SuitCard";
@@ -14,6 +14,8 @@ import { useWhatsAppCheckout } from "@/components/shop/useWhatsAppCheckout";
 import type { CheckoutOrder, CheckoutResult } from "@/lib/customerAuth/checkoutClient";
 import SuitImageLightbox from "@/components/shop/SuitImageLightbox";
 import ShareProductButton from "@/components/shop/ShareProductButton";
+import StickyBuyBar from "@/components/shop/StickyBuyBar";
+import { displayColour } from "@/lib/suitDisplay";
 import TryOnPanel, { SparkleIcon } from "@/components/tryOn/TryOnPanel";
 import { fetchTryOnConfig, type TryOnConfig } from "@/lib/tryOnApi";
 import "@/components/tryOn/tryOn.scss";
@@ -40,7 +42,8 @@ export default function SuitDetailPage({ id }: { id: string }) {
   }, [id]);
 
   const current = state?.id === id ? state : null;
-  if (!current) return <div className="boutique_page shop_page"><Container><div className="shop_skeleton" style={{ maxWidth: 420, margin: "2rem auto" }} aria-busy="true" /></Container></div>;
+  // full-height while loading (shop_page_pending): the footer stays below the fold instead of jumping out of view when the suit arrives
+  if (!current) return <div className="boutique_page shop_page shop_page_pending"><Container><div className="shop_skeleton" style={{ maxWidth: 420, margin: "2rem auto" }} aria-busy="true" /></Container></div>;
   if (current.status !== "ok" || !current.suit) {
     return (
       <div className="boutique_page shop_page"><Container>
@@ -70,6 +73,18 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
   const [active, setActive] = useState(0);
   const [ratios, setRatios] = useState<Record<string, number>>({}); // photo URL -> width / height, once loaded
   const [broken, setBroken] = useState<Record<string, true>>({}); // photo URLs that failed to load
+  // The photo box is sized once from ALL the covers' proportions (see boxRatio): until they are known it keeps a steady 4:5 box,
+  // so the page moves at most once instead of once per cover that arrives. After 1.5 s it settles with what it has.
+  const [ratioWait, setRatioWait] = useState(true);
+  // Phone purchase bar: hidden while the page's own buttons or the footer are on screen (it would only repeat them / cover them).
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+  const [actionsInView, setActionsInView] = useState(false);
+  const [footerInView, setFooterInView] = useState(false);
+  const [barNote, setBarNote] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setRatioWait(false), 1500);
+    return () => clearTimeout(t);
+  }, []);
   const [preview, setPreview] = useState<number | null>(null); // open reference photo (index), null = closed
   const [zoom, setZoom] = useState<number | null>(null); // main photo enlarged in the lightbox (index), null = closed
   const zoomOpener = useRef<HTMLElement | null>(null);
@@ -108,7 +123,8 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
   // or a plain suit's own photos), so the box is settled before anyone clicks; other photos are shown whole inside it.
   const galleryPhotos = variants.length ? variants.map((v) => v.cover) : suit.fabricImages;
   const knownRatios = galleryPhotos.map((u) => ratios[u]).filter((r): r is number => r > 0);
-  const boxRatio = knownRatios.length ? Math.min(1.4, Math.max(0.5, ...knownRatios)) : 0.75;
+  const allRatiosKnown = galleryPhotos.length > 0 && galleryPhotos.every((u) => ratios[u] > 0 || broken[u]);
+  const boxRatio = knownRatios.length && (allRatiosKnown || !ratioWait) ? Math.min(1.4, Math.max(0.5, ...knownRatios)) : 0.8;
   const reserveRail = variants.length ? variants.some((v) => v.images.filter(Boolean).length > 1) : suit.fabricImages.filter(Boolean).length > 1;
   const noteRatio = (src: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
@@ -193,8 +209,33 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
 
   const waDisabled = !inStock || (settings.ready && !settings.whatsappNumber);
 
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const watch = (el: Element | null, set: (v: boolean) => void) => {
+      if (!el) return undefined;
+      const io = new IntersectionObserver((entries) => set(entries.some((e) => e.isIntersecting)), { threshold: 0.2 });
+      io.observe(el);
+      return () => io.disconnect();
+    };
+    const stopA = watch(actionsRef.current, setActionsInView);
+    const stopF = watch(document.querySelector(".boutique_footer"), setFooterInView);
+    return () => { stopA?.(); stopF?.(); };
+  }, []);
+  // the latest cart / buy message also shows in the bar for a few seconds (the inline notice can be off screen)
+  useEffect(() => {
+    if (!message) { void Promise.resolve().then(() => setBarNote("")); return; }
+    void Promise.resolve().then(() => setBarNote(message));
+    const t = setTimeout(() => setBarNote(""), 5000);
+    return () => clearTimeout(t);
+  }, [message]);
+  const otherDesignInStock = variants.some((v) => v.id !== variantId && v.inStock);
+  const chooseAnotherDesign = () => document.getElementById("shop-variants-label")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const barVisible = !actionsInView && !footerInView && zoom === null && preview === null && !tryOnOpen;
+  // a number alone ("4") is not a colour: on the live data it is the number of designs, which "Choose design 2 of 4" already shows
+  const colour = displayColour(suit.color);
+
   return (
-    <div className="boutique_page shop_page shop_detail_page">
+    <div className="boutique_page shop_page shop_detail_page has_buybar">
       <Container>
         <nav className="shop_crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span>›</span><Link href="/collections">Collections</Link><span>›</span>{suit.name}</nav>
         <Row className="g-4 g-lg-5">
@@ -207,6 +248,10 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
                   fails to load shows a neutral notice instead of an empty gallery. */}
               <div className="shop_pd_stage">
                 <div className="shop_gallery_main shop_pd_main" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+                  {mainSrc && !broken[mainSrc] && (
+                    // fills the bars a photo of other proportions leaves inside the box with its own blurred colours (tiny 128px request)
+                    <span className="shop_pd_main_bg" aria-hidden="true"><Image key={`bg-${mainSrc}`} src={mainSrc} alt="" fill sizes="128px" loading="eager" className="shop_pd_main_bg_img" /></span>
+                  )}
                   {mainSrc && !broken[mainSrc] ? (
                     <button type="button" className="shop_pd_zoom" onClick={(e) => { zoomOpener.current = e.currentTarget; setZoom(shown); }} aria-haspopup="dialog" aria-label={`Enlarge photo ${shown + 1} of ${images.length}`}>
                       <Image key={mainSrc} src={mainSrc} alt={`${suit.name}${variant ? ` design ${variantNo}` : ""} fabric photo ${shown + 1}`} fill priority sizes="(max-width: 767px) 100vw, 50vw" className="shop_pd_main_img"
@@ -215,6 +260,7 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
                       <span className="shop_pd_zoom_hint" aria-hidden="true"><ZoomIcon /></span>
                     </button>
                   ) : <span className="shop_card_noimg" role="img" aria-label="Photo unavailable">{mainSrc ? "Photo unavailable" : "No photo"}</span>}
+                  {images.length > 1 && <span className="shop_pd_count" aria-hidden="true">{shown + 1} / {images.length}</span>}
                   {!inStock && <span className="shop_badge shop_badge_out">Out of Stock</span>}
                 </div>
               </div>
@@ -235,9 +281,10 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
           <Col xs={12} md={6} lg>
             {suit.categories.length > 0 && <div className="shop_cats">{suit.categories.map((c) => <Link key={c.id} href={`/collections?category=${c.slug}`}>{c.name}</Link>)}</div>}
             <h1 className="shop_title">{suit.name}</h1>
+            {suit.fabric && <p className="shop_fabric_line">{suit.fabric} <span>· Unstitched fabric</span></p>}
+            <SuitPrice {...suit} />
             {/* a design has its own SKU (variant code); the suit's SKU otherwise */}
             <p className="shop_sku">SKU: <span data-testid="variant-code">{variant ? variant.code : suit.sku}</span></p>
-            <SuitPrice {...suit} />
             {variants.length > 0 && (
               // Designs (same design, other colours): picking one switches its photos, SKU, availability and stock.
               <div className="shop_variants">
@@ -255,12 +302,10 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
             )}
             <ul className="shop_specs">
               {suit.fabric && <li><strong>Fabric</strong>{suit.fabric}</li>}
-              {suit.color && <li><strong>Color</strong>{suit.color}</li>}
-              <li><strong>Availability</strong>{inStock ? <span className="shop_stock_ok">In stock</span> : <span className="shop_stock_out">Out of Stock</span>}</li>
+              {colour && <li><strong>Color</strong>{colour}</li>}
+              <li><strong>Availability</strong>{inStock ? <span className="shop_stock_ok">In stock{maxQuantity > 0 && maxQuantity <= 3 ? ` · only ${maxQuantity} left` : ""}</span> : <span className="shop_stock_out">Out of Stock</span>}</li>
               <li><strong>Type</strong>Unstitched fabric</li>
             </ul>
-            {suit.description && <p className="shop_desc">{suit.description}</p>}
-            {suit.details && <p className="shop_desc">{suit.details}</p>}
 
             {inStock && (
               <div className="d-flex align-items-center gap-3 flex-wrap mt-3">
@@ -269,7 +314,7 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
               </div>
             )}
             {message && <div className="shop_notice mt-3" role="status">{message} <Link href="/cart" className="shop_link_btn" style={{ color: "var(--boutique-gold)" }}>View cart</Link></div>}
-            <div className="shop_actions">
+            <div className="shop_actions" ref={actionsRef}>
               <button type="button" className="shop_btn shop_btn_solid" onClick={addToCart} disabled={!inStock}>Add to Cart</button>
               <button type="button" className="shop_btn shop_btn_wa" onClick={buyOnWhatsApp} disabled={waDisabled || buying} aria-busy={buying || undefined}>{buying ? "Checking stock…" : "Buy on WhatsApp"}</button>
             </div>
@@ -284,6 +329,21 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
                 </div>
               </div>
             )}
+            {(suit.description || suit.details) && (
+              <div className="shop_pd_about">
+                {suit.description && <section><h2>About this fabric</h2><p className="shop_desc">{suit.description}</p></section>}
+                {suit.details && <section><h2>Details</h2><p className="shop_desc">{suit.details}</p></section>}
+              </div>
+            )}
+            {/* only wording that already appears in the cart and on Collections; no return, care or length text exists to show */}
+            <section className="shop_pd_info" aria-label="Delivery and payment">
+              <h2>Delivery &amp; payment</h2>
+              <ul>
+                <li>Delivered all over India. Shipping charges are confirmed on WhatsApp for your PIN code.</li>
+                <li>Payment: Cash on Delivery or Prepaid UPI.</li>
+                <li>Nothing is ordered until you send the WhatsApp message and we confirm.</li>
+              </ul>
+            </section>
             {tryOn && (
               <>
                 <button type="button" className="tryon_open_btn" onClick={() => setTryOnOpen(true)} aria-haspopup="dialog">
@@ -295,12 +355,11 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
             <ShareProductButton id={suit.id} name={suit.name} sku={suit.sku} image={suit.cover} />
             {!inStock && <p className="text-muted small mt-2">{variant ? "This design is currently out of stock. Please choose another design." : "This suit is currently out of stock."}</p>}
             {settings.ready && !settings.whatsappNumber && <p className="text-muted small mt-2">WhatsApp ordering is not available right now.</p>}
-            <p className="text-muted small mt-3">Shipping charges are confirmed on WhatsApp for your PIN code. Payment: Cash on Delivery or Prepaid UPI.</p>
           
             {suit.referenceImages.length > 0 && (
             <div>
               <section className="shop_ref" aria-label="Stitched reference">
-                <h3>Stitched / styling reference</h3>
+                <h2>Stitched / styling reference</h2>
                 <p>Examples of how this fabric can look once stitched. These photos show styling only, not the unstitched fabric you will receive.</p>
                 <div className="shop_thumbs">
                   {suit.referenceImages.map((src, i) => (
@@ -322,10 +381,16 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
         {suit.related.length > 0 && (
           <section className="mt-5" aria-label="Related suits">
             <h2 className="shop_rail_title text-center mb-4">You may also like</h2>
-            <Row className="g-3 g-xl-4">{suit.related.map((s) => <Col key={s.id} xs={6} md={3}><SuitCard suit={s} /></Col>)}</Row>
+            <Row className="g-3 g-xl-4 justify-content-center">{suit.related.map((s) => <Col key={s.id} xs={6} md={3}><SuitCard suit={s} /></Col>)}</Row>
           </section>
         )}
       </Container>
+      <StickyBuyBar
+        visible={barVisible} salePricePaise={suit.salePricePaise} originalPricePaise={suit.originalPricePaise} discountPercent={suit.discountPercent}
+        code={variant ? variant.code : ""} inStock={inStock} otherDesignInStock={otherDesignInStock} whatsappDisabled={waDisabled} buying={buying}
+        note={barNote} placed={placed ? { reference: placed.order.reference, whatsappUrl: placed.whatsappUrl } : null}
+        onAdd={addToCart} onBuy={buyOnWhatsApp} onChooseDesign={chooseAnotherDesign}
+      />
       {tryOn && (
         <TryOnPanel
           show={tryOnOpen}

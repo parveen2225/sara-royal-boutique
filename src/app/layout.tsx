@@ -36,6 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
+        {/* Product, gallery and hero photos load straight from Cloudinary's CDN: open that connection early. */}
+        <link rel="preconnect" href="https://res.cloudinary.com" />
         <Script
           id="theme-init"
           strategy="beforeInteractive"

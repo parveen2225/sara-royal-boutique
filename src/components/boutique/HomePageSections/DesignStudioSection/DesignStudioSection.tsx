@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import { Container } from "react-bootstrap";
 import { motion } from "framer-motion";
 import CommonButton from "@/components/common/ui/commonButton/CommonButton";

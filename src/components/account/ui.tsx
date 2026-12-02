@@ -7,11 +7,11 @@ import { CloseEyeIcon, OpenEyeIcon } from "@/assets/icons/svgIcon";
 
 export function AccountPage({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
-    <main className="acct_page">
+    <div className="acct_page">
       <Container>
         <div className={`acct_card ${wide ? "is_wide" : ""}`}>{children}</div>
       </Container>
-    </main>
+    </div>
   );
 }
 

@@ -5,7 +5,7 @@
 // moved: scrolling is locked with overflow:hidden (not position:fixed), and the page puts focus back on the thumbnail that opened it.
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
+import Image from "@/components/common/SmartImage/SmartImage";
 import "./suitImageLightbox.scss";
 
 type Props = {

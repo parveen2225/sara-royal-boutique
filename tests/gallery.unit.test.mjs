@@ -36,9 +36,9 @@ test("Collections cards: thumbnails are buttons beside the photo link (never ins
   assert.match(card, /className="shop_card_thumbs" role="group"/);
   assert.match(card, /aria-pressed=\{i === shown\}/);
   assert.match(card, /gallery = false/);
-  assert.match(read("src/pages/SuitCollectionsPage/SuitCollectionsPage.tsx"), /<SuitCard suit=\{s\} gallery \/>/);
+  assert.match(read("src/pages/SuitCollectionsPage/SuitCollectionsPage.tsx"), /<SuitCard suit=\{s\} gallery priority=\{i < 4\} \/>/); // first row loads eagerly (image performance), still no designLinks
   // Home rails: the same thumbnails plus design-aware links; related suits keep the plain card
-  assert.match(read("src/components/shop/SuitsRail.tsx"), /<SuitCard suit=\{s\} gallery designLinks \/>/);
+  assert.match(read("src/components/shop/SuitsRail.tsx"), /<SuitCard suit=\{s\} gallery designLinks sizes=\{RAIL_SIZES\} \/>/);
   assert.doesNotMatch(read("src/pages/SuitCollectionsPage/SuitCollectionsPage.tsx"), /designLinks/, "Collections behaviour unchanged");
   assert.match(read("src/pages/SuitDetailPage/SuitDetailPage.tsx"), /<SuitCard suit=\{s\} \/>/);
   const css = read("src/components/shop/shop.scss");

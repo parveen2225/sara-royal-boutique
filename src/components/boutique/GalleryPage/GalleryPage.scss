@@ -75,6 +75,7 @@
     }
 
     &_filter_btn {
+      min-height: 44px;
       padding: 0.6rem 1.25rem;
       border-radius: 2rem;
       border: 1px solid rgba(201, 168, 76, 0.28);
@@ -136,8 +137,9 @@
 
     &_shop_image_wrap {
       position: relative;
-      aspect-ratio: 4 / 5;
+      aspect-ratio: 4 / 5; // reserves the photo's space, so nothing jumps while it loads
       overflow: hidden;
+      background: var(--boutique-surface-hover);
     }
 
     &_shop_image {
@@ -173,6 +175,47 @@
       font-size: var(--type-card-title);
       color: var(--ivory-text);
       margin-top: 0.2rem;
+    }
+
+    &_more {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9rem;
+      margin-top: 2rem;
+      min-height: 5.5rem; // the same height with or without the button, so the footer does not jump as batches arrive
+    }
+
+    &_more_count {
+      margin: 0;
+      font-size: var(--type-small);
+      color: var(--boutique-muted);
+    }
+
+    &_more_btn {
+      min-height: 44px;
+      padding: 0.7rem 1.8rem;
+      border-radius: 2rem;
+      border: 1px solid var(--boutique-gold-text);
+      background: transparent;
+      color: var(--boutique-gold-text);
+      font-size: var(--type-small);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 0.22s ease, color 0.22s ease;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--boutique-gold-text);
+        color: var(--boutique-bg);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--boutique-gold-text);
+        outline-offset: 3px;
+      }
     }
 
     &_skeleton_grid {

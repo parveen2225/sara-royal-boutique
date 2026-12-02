@@ -107,13 +107,15 @@ export default function SuitCollectionsPage() {
 
         {loading && !error ? (
           <Row className="g-3 g-xl-4" aria-busy="true">
-            {Array.from({ length: 8 }, (_, i) => <Col key={i} xs={6} md={4} lg={3}><div className="shop_skeleton" /></Col>)}
+            {/* a full page of placeholders: the footer stays below the fold while products load, so it cannot jump out of view */}
+            {Array.from({ length: PAGE_SIZE }, (_, i) => <Col key={i} xs={6} md={4} lg={3}><div className="shop_skeleton" /></Col>)}
           </Row>
         ) : data && data.items.length > 0 ? (
           <>
+            <h2 className="visually-hidden">Suits</h2>{/* keeps the heading order h1 > h2 > h3 (suit names) for screen readers */}
             <p className="shop_count">Showing {data.items.length} of {data.total} {data.total === 1 ? "suit" : "suits"}</p>
             <Row className="g-3 g-xl-4">
-              {data.items.map((s) => <Col key={s.id} xs={6} md={4} lg={3}><SuitCard suit={s} gallery /></Col>)}
+              {data.items.map((s, i) => <Col key={s.id} xs={6} md={4} lg={3}><SuitCard suit={s} gallery priority={i < 4} /></Col>)}
             </Row>
             {data.pages > 1 && (
               <nav className="shop_pager" aria-label="Pagination">

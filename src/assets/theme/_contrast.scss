@@ -1,0 +1,46 @@
+// Readable text colours for both themes (Phase 1 accessibility pass). Brand colours are unchanged: the gold stays gold, only
+// text that sat on a light surface in the LIGHT theme uses the darker gold text token (--boutique-gold-text, >= 4.5:1 on ivory
+// and white; the bright gold is only ~2.2:1 there and stays for fills, borders and large decoration). Dark theme is untouched
+// apart from the footer small print (Footer.scss) and the discount pill (shop.scss), which were 3.8:1 and 4.3:1.
+//
+// Every selector is prefixed with `html.theme-light body` so it outranks the component rules without using !important.
+
+html.theme-light body {
+  // Shop cards, product page, cart
+  .shop_price_now,
+  .shop_eyebrow,
+  .shop_crumbs a,
+  .shop_cats a,
+  .shop_empty_link,
+  .shop_btn:not(.shop_btn_solid) { color: var(--boutique-gold-text); }
+  .shop_btn:not(.shop_btn_solid):hover:not(:disabled) { color: #1a1208; } // gold fill on hover keeps dark text
+  .shop_card_feedback.is_ok,
+  .shop_card_feedback a { color: var(--boutique-gold-text); }
+  .shop_stock_ok { color: #166534; }
+  .shop_stock_out { color: #b91c1c; }
+
+  // Stitching / legacy product cards, Home service buttons
+  .product_card_price,
+  .product_card_cta,
+  .boutique_outline_btn { color: var(--boutique-gold-text); }
+  .boutique_outline_btn:hover { color: #1a1208; }
+
+  // Design Studio cards (their own rules use !important, so these must too)
+  .design_studio_page .ds_card_btn_outline,
+  .design_studio_page .ds_card_btn_wa { color: var(--boutique-gold-text) !important; }
+
+  // Home About strip, About, Classes, Contact labels and badges
+  .section_label_about,
+  .udyam_value--reg,
+  .udyam_badge,
+  .udyam_verify_link,
+  .classes_fee_label,
+  .contact_section_label,
+  .hours_note > span { color: var(--boutique-gold-text); }
+  // The same labels where their own rules are nested deeper (About team roles, Contact hours note, Classes closing motto: it was also 75% transparent)
+  .about_page .team_card .team_card_role { color: var(--boutique-gold-text); }
+  .contact_page .contact_hours_card .hours_list li.hours_note span { color: var(--boutique-gold-text); }
+  .classes_page .classes_join_motto { color: var(--boutique-gold-text); opacity: 1; }
+  .about_page .udyam_intro strong { color: var(--boutique-gold-text); }
+  .udyam_badge--service { color: #166534; }
+}

@@ -204,3 +204,20 @@
 // The footer's Bootstrap row stuck ~8px out of the viewport at 992-1599px, adding horizontal page scroll. `clip` creates no scroll
 // container. Applied only when <Footer clipX> is set (every page except About, whose behaviour is left as it was).
 .boutique_footer.is_clip_x { overflow-x: clip; }
+
+// Contact details under the tagline (address, hours, WhatsApp number); same dark footer in both themes.
+.boutique_footer .footer_contact {
+  display: grid; gap: 0.5rem; margin: 1.25rem 0 0; font-style: normal;
+  .footer_contact_line {
+    display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; font-size: 0.85rem; line-height: 1.5;
+    color: color-mix(in srgb, var(--boutique-footer-text) 82%, transparent); text-decoration: none;
+    svg { flex-shrink: 0; margin-top: 0.2rem; color: var(--gold); }
+    span { min-width: 0; overflow-wrap: anywhere; }
+  }
+  a.footer_contact_line { min-height: 44px; align-items: center; &:hover, &:focus-visible { color: var(--gold); } }
+}
+
+// Phones: the footer's brand column is centred, so the contact lines are too (the pin / WhatsApp icon stays beside its text).
+@media (max-width: 767px) {
+  .boutique_footer .footer_contact .footer_contact_line { justify-content: center; text-align: center; }
+}

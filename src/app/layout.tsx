@@ -7,6 +7,8 @@ import Script from "next/script";
 import { getThemeInitScript } from "@/lib/theme/themeInit";
 import Loader from "@/components/common/ui/loader/Loader";
 import ConditionalLayout from "@/components/common/layout/ConditionalLayout";
+import { publicSiteUrl } from "@/lib/siteUrl";
+import { DEFAULT_OG_IMAGE_PATH, OG_BASE } from "@/lib/seo";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-body",
@@ -20,11 +22,21 @@ const plusJakartaDisplay = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+const SITE_URL = publicSiteUrl();
+const SITE_TITLE = "Sara Royal Boutique — Unstitched Suits & Ladies Stitching in Kharar";
+const SITE_DESCRIPTION =
+  "Unstitched ladies suit fabrics, custom ladies suit stitching and sewing classes at Sara Royal Boutique, Kharar, Punjab. Order on WhatsApp.";
+
+// Site-wide defaults. Each page overrides what it knows better (a suit sets its own title, photo and canonical).
 export const metadata: Metadata = {
-  title: "Sara Royal Boutique — Elegance in Every Stitch",
-  description:
-    "Premium stitched suits & boutique designs crafted for the modern woman. Custom stitching, quality fabrics, and timeless elegance.",
-  keywords: "boutique, stitched suits, women fashion, Sara Royal, Pakistani fashion",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  keywords: ["unstitched suits", "ladies suit stitching", "custom stitching", "boutique in Kharar", "Sara Royal Boutique"],
+  // every page is its own canonical address (query strings dropped) unless it sets another
+  alternates: { canonical: "./" },
+  openGraph: OG_BASE,
+  twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE_PATH] }, // title and description follow each page's own
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

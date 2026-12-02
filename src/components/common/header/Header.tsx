@@ -36,6 +36,11 @@ const NAV_LINKS = [
   { label: "Contact", href: "/contact" },
 ];
 
+// Pages whose code is heavy (carousels, animation, Firebase login) are not pre-loaded in the background while a visitor is still on
+// the page they opened: the header shows these links on every page, and fetching all of them cost every visit ~300 KB of JavaScript
+// to download and run. They load when the link is clicked, as before; the other links are still prefetched.
+const NO_PREFETCH = new Set(["/stitching", "/classes", "/design-studio", "/my-account"]);
+
 const INSTAGRAM_URL = "https://www.instagram.com/sararoyalboutique";
 
 const Header: React.FC = () => {
@@ -120,6 +125,7 @@ const Header: React.FC = () => {
               <Link
                 key={href}
                 href={href}
+                prefetch={NO_PREFETCH.has(href) ? false : undefined}
                 className={`header_nav_link ${pathname === href ? "active" : ""}`}
               >
                 {label}
@@ -140,6 +146,7 @@ const Header: React.FC = () => {
             {showAccount && (
               <Link
                 href="/my-account"
+                prefetch={false}
                 className={`header_cart_btn header_account_btn ${/^\/(my-account|login|signup|verify-email|forgot-password)/.test(pathname ?? "") ? "is_active" : ""}`}
                 aria-label="My account"
                 onClick={(e) => {
@@ -243,6 +250,7 @@ const Header: React.FC = () => {
             <Link
               key={href}
               href={href}
+              prefetch={NO_PREFETCH.has(href) ? false : undefined}
               className={`mobile_nav_link ${pathname === href ? "active" : ""}`}
               onClick={() => setMenuOpen(false)}
               style={{

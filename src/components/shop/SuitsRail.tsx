@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Container } from "react-bootstrap";
 import SuitCard from "./SuitCard";
@@ -10,6 +11,24 @@ import "./shop.scss";
 const RAIL_SIZES = "(max-width: 575px) min(78vw, 290px), (max-width: 991px) 50vw, 25vw";
 
 type Props = { label: string; title: string; subtitle?: string; items: PublicSuitListItem[]; id?: string };
+
+/** One card of the row. The first two always have their photos; the others request theirs only when they are about to be seen. */
+function RailItem({ suit, first }: { suit: PublicSuitListItem; first: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(first);
+  useEffect(() => {
+    const el = ref.current;
+    if (near || !el) return undefined;
+    if (typeof IntersectionObserver === "undefined") { void Promise.resolve().then(() => setNear(true)); return undefined; }
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "400px 300px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return (
+    // same photo / design thumbnails as Collections; on Home the chosen design also carries into Choose Design / View Details
+    <div ref={ref} className="shop_rail_item"><SuitCard suit={suit} gallery designLinks sizes={RAIL_SIZES} deferPhotos={!near} /></div>
+  );
+}
 
 /**
  * Home-page section for a list of suits (see HomeSuitRails, which decides which suits go where).
@@ -26,10 +45,7 @@ export default function SuitsRail({ label, title, subtitle, items, id }: Props) 
           {subtitle && <p className="shop_rail_sub">{subtitle}</p>}
         </div>
         <div className="shop_rail_track">
-          {items.map((s) => (
-            // same photo / design thumbnails as Collections; on Home the chosen design also carries into Choose Design / View Details
-            <div key={s.id} className="shop_rail_item"><SuitCard suit={s} gallery designLinks sizes={RAIL_SIZES} /></div>
-          ))}
+          {items.map((s, i) => <RailItem key={s.id} suit={s} first={i < 2} />)}
         </div>
         <div className="text-center mt-4"><Link href="/collections" className="shop_btn shop_btn_outline">Shop all suits</Link></div>
       </Container>

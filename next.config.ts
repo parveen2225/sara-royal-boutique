@@ -11,7 +11,12 @@ const nextConfig: NextConfig = {
   // Lets a second, isolated dev/test server use its own build directory (NEXT_DIST_DIR=.next-ui) next to the main one.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Admin screens and the JSON API are never search results (robots.txt disallows them too; this also covers links from elsewhere).
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
   },
   // pdfkit reads its font files from disk and exceljs is large: keep both out of the server bundle.
   serverExternalPackages: ["pdfkit", "exceljs"],

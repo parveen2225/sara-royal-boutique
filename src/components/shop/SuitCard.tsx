@@ -39,9 +39,11 @@ const addOne = (suit: PublicSuitListItem): Feedback =>
  * place. They are buttons NEXT TO the photo link (not inside it), so they never navigate. Without it the card is unchanged.
  * `designLinks` (Home): when the chosen thumbnail is a design's photo, that design becomes the card's selection: its code
  * (and "Sold out") shows on the photo, and the photo / title / Choose Design / View Details links open that design (?v=).
+ * `deferPhotos` (cards of the swipeable Home row that are still far off screen): the photos are not requested yet; the card keeps its
+ * exact size and text, and the parent clears the flag when the card is about to be seen.
  * `priority` (first row of Collections): the photo is the page's main content, so it loads right away instead of lazily.
  */
-export default function SuitCard({ suit, gallery = false, designLinks = false, priority = false, sizes = CARD_SIZES }: { suit: PublicSuitListItem; gallery?: boolean; designLinks?: boolean; priority?: boolean; sizes?: string }) {
+export default function SuitCard({ suit, gallery = false, designLinks = false, priority = false, sizes = CARD_SIZES, deferPhotos = false }: { suit: PublicSuitListItem; gallery?: boolean; designLinks?: boolean; priority?: boolean; sizes?: string; deferPhotos?: boolean }) {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const photos = gallery ? (suit.images ?? []).filter(Boolean) : [];
   const withThumbs = photos.length > 1;
@@ -60,7 +62,9 @@ export default function SuitCard({ suit, gallery = false, designLinks = false, p
   const linkHref = design ? `${href}?v=${encodeURIComponent(design.id)}` : href;
   const media = (
     <Link href={linkHref} className="shop_card_media" aria-label={design ? `${suit.name}, design ${design.code}` : suit.name}>
-      {mainPhoto ? (
+      {mainPhoto && deferPhotos ? (
+        <span className="shop_card_ph" aria-hidden="true" />
+      ) : mainPhoto ? (
         <Image src={mainPhoto} alt={withThumbs ? `${suit.name}, photo ${shown + 1}` : suit.name} fill sizes={sizes} className="shop_card_img" priority={priority} />
       ) : (
         <span className="shop_card_noimg">No photo</span>
@@ -81,7 +85,7 @@ export default function SuitCard({ suit, gallery = false, designLinks = false, p
               return (
               <button key={src} type="button" className={`shop_card_thumb ${i === shown ? "is_on" : ""}`} aria-pressed={i === shown}
                 aria-label={d ? `Show design ${d.code}${d.inStock ? "" : ", sold out"}` : `Show photo ${i + 1} of ${suit.imageCount ?? photos.length}`} onClick={() => { setShown(i); setPicked(true); }}>
-                <Image src={src} alt="" fill sizes="44px" className="shop_card_thumb_img" />
+                {!deferPhotos && <Image src={src} alt="" fill sizes="44px" className="shop_card_thumb_img" />}
                 {i === photos.length - 1 && morePhotos > 0 && <span className="shop_card_thumb_more" aria-hidden="true">+{morePhotos}</span>}
               </button>
               );

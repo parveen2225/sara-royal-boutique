@@ -4,6 +4,9 @@ import { normalizeLegacyWhatsAppNumber } from "@/lib/validation";
 const WHATSAPP_PHONE =
   normalizeLegacyWhatsAppNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER) ?? "919988854440";
 
+/** The boutique's order WhatsApp number (digits with country code), the same one every "Order" button opens. */
+export const WHATSAPP_NUMBER = WHATSAPP_PHONE;
+
 export const getWhatsAppUrl = (message?: string): string => {
   const text =
     message ?? "Hi, I want to order this design from Sara Royal Boutique";

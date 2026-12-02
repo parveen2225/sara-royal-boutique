@@ -194,3 +194,9 @@
   @media (min-width: 1600px) { .container { max-width: 1480px; } }
   @media (min-width: 1900px) { .container { max-width: 1640px; } }
 }
+
+// Stand-in for a Home section that has not been loaded yet (DeferUntilVisible): the section's usual height, so nothing jumps.
+.home_page .defer_placeholder {
+  min-height: var(--ph-m);
+  @media (min-width: 768px) { min-height: var(--ph-d); }
+}

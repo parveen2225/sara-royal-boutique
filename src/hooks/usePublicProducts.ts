@@ -19,11 +19,34 @@ type ApiProduct = {
   imageUrls?: string[];
 };
 
+// Same idea as usePublicServices: Home asks for the stitching-design products shortly before showing that section, without the
+// full-screen loader, and the section then starts with the real products instead of the built-in samples. Used once, by the first mount.
+let warmed: { collections: ApiCollection[]; products: ApiProduct[] } | null = null;
+export const warmPublicProducts = async () => {
+  try {
+    const [cRes, pRes] = await Promise.all([
+      apiJson<ApiCollection[]>(COLLECTIONS.LIST, { skipLoader: true }),
+      apiJson<ApiProduct[]>(PRODUCTS_API.LIST, { skipLoader: true }),
+    ]);
+    warmed = { collections: cRes.data, products: pRes.data };
+  } catch {
+    /* the section falls back to asking for itself */
+  }
+};
+// Read without clearing: React may render a component twice before it is committed (while a lazy child loads), and the second
+// render must see the same data. It is cleared once the component has actually mounted (see the effect).
+const peekWarmed = () => warmed;
+const clearWarmed = () => {
+  warmed = null;
+};
+
 export const usePublicProducts = () => {
-  const [collections, setCollections] = useState<ApiCollection[]>([]);
-  const [products, setProducts] = useState<ApiProduct[]>([]);
+  const [initial] = useState(peekWarmed);
+  const [collections, setCollections] = useState<ApiCollection[]>(initial?.collections ?? []);
+  const [products, setProducts] = useState<ApiProduct[]>(initial?.products ?? []);
 
   useEffect(() => {
+    if (initial) { clearWarmed(); return undefined; } // already loaded before the section was shown (used once)
     let cancelled = false;
     const load = async () => {
       const [cRes, pRes] = await Promise.all([
@@ -40,7 +63,7 @@ export const usePublicProducts = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initial]);
 
   return useMemo<Product[]>(() => {
     if (products.length === 0) {

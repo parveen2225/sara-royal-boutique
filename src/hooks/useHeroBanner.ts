@@ -5,25 +5,19 @@ import { type HeroBanner } from "@/lib/admin/types";
 import { apiJson } from "@/lib/api/client";
 import { HERO_BANNER } from "@/lib/api/urls";
 
-// The request starts as soon as this file loads (before React has hydrated the page), so the poster is not delayed by hydration.
-// It is used once, by the first mount; later mounts (coming back to Home) ask again so an admin change shows up.
-const request = () => apiJson<HeroBanner | null>(HERO_BANNER.ACTIVE, { skipLoader: true });
-let first: ReturnType<typeof request> | null = typeof window === "undefined" ? null : request();
-first?.catch(() => undefined);
-const take = () => {
-  const p = first ?? request();
-  first = null;
-  return p;
-};
-
-export const useHeroBanner = () => {
-  const [banner, setBanner] = useState<HeroBanner | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+/**
+ * The active hero banner. `initial` = what the server already read ({ banner: null } = no banner is set): used as is, no request.
+ * Without it (the server could not reach the database) the banner is requested in the browser.
+ */
+export const useHeroBanner = (initial?: { banner: HeroBanner | null }) => {
+  const [banner, setBanner] = useState<HeroBanner | null>(initial?.banner ?? null);
+  const [isLoading, setIsLoading] = useState(!initial);
 
   useEffect(() => {
+    if (initial) return undefined;
     let cancelled = false;
 
-    take()
+    apiJson<HeroBanner | null>(HERO_BANNER.ACTIVE, { skipLoader: true })
       .then((res) => {
         if (!cancelled) setBanner(res.data);
       })
@@ -37,7 +31,7 @@ export const useHeroBanner = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initial]);
 
   return { banner, isLoading };
 };

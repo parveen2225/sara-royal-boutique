@@ -7,28 +7,20 @@ import { RAIL_NEW_COUNT, splitRails } from "@/lib/suitDisplay";
 
 type Rails = { fresh: PublicSuitListItem[]; featured: PublicSuitListItem[] } | null;
 
-// Starts loading when this file loads (before hydration); used once by the first mount, later mounts ask again.
-const request = () => Promise.all([fetchSuits({ sort: "newest", limit: RAIL_NEW_COUNT }), fetchSuits({ featured: true, limit: 12 })]);
-let first: ReturnType<typeof request> | null = typeof window === "undefined" ? null : request();
-first?.catch(() => undefined);
-const take = () => {
-  const p = first ?? request();
-  first = null;
-  return p;
-};
-
-export default function HomeSuitRails() {
-  const [rails, setRails] = useState<Rails>(null);
+/** `initial`: the two rows as the server already built them (no request); without it they are requested in the browser. */
+export default function HomeSuitRails({ initial }: { initial?: { fresh: PublicSuitListItem[]; featured: PublicSuitListItem[] } }) {
+  const [rails, setRails] = useState<Rails>(initial ?? null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (initial) return undefined;
     let cancelled = false;
-    take()
+    Promise.all([fetchSuits({ sort: "newest", limit: RAIL_NEW_COUNT }), fetchSuits({ featured: true, limit: 12 })])
       .then(([n, f]) => !cancelled && setRails(splitRails(n.items, f.items)))
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initial]);
 
   if (failed) return null;
   if (!rails) return <SuitsRailSkeleton id="new-arrivals" label="✦ Just In" title="New Arrivals" subtitle="The latest unstitched suits in our collection." />;

@@ -75,6 +75,12 @@ const HeroSection: React.FC<HeroSectionProps> = ({ banner, bannerLoading = false
         <div className="hero_visual" aria-hidden="true">
           <div className="hero_visual_frame">
             {!bannerLoading && (
+              <span className="hero_visual_bg" aria-hidden="true">
+                {/* phones only (hidden, so never downloaded, elsewhere): the poster's own blurred colours fill the frame around it */}
+                <Image src={visualSrc} alt="" fill sizes="96px" className="hero_visual_bg_img" unoptimized={isRemoteVisual} />
+              </span>
+            )}
+            {!bannerLoading && (
               <Image
                 src={visualSrc}
                 alt="Luxury boutique hero"

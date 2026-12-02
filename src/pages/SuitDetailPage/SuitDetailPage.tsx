@@ -16,6 +16,9 @@ import SuitImageLightbox from "@/components/shop/SuitImageLightbox";
 import ShareProductButton from "@/components/shop/ShareProductButton";
 import StickyBuyBar from "@/components/shop/StickyBuyBar";
 import { displayColour } from "@/lib/suitDisplay";
+import { BUSINESS } from "@/lib/business";
+import { getWhatsAppUrl } from "@/utils/whatsapp";
+import { suitPublicUrl } from "@/lib/siteUrl";
 import TryOnPanel, { SparkleIcon } from "@/components/tryOn/TryOnPanel";
 import { fetchTryOnConfig, type TryOnConfig } from "@/lib/tryOnApi";
 import "@/components/tryOn/tryOn.scss";
@@ -29,9 +32,11 @@ const ZoomIcon = () => (
 
 type State = { id: string; suit?: PublicSuitDetail; status: "ok" | "notfound" | "error" };
 
-export default function SuitDetailPage({ id }: { id: string }) {
-  const [state, setState] = useState<State | null>(null);
+/** `initialSuit`: the suit as the server already read it (same data as the API); without it the suit is fetched in the browser. */
+export default function SuitDetailPage({ id, initialSuit, initialDesign }: { id: string; initialSuit?: PublicSuitDetail; initialDesign?: string | null }) {
+  const [state, setState] = useState<State | null>(initialSuit ? { id, suit: initialSuit, status: "ok" } : null);
   useEffect(() => {
+    if (initialSuit) return undefined; // already have it from the server
     let cancelled = false;
     fetchSuit(id)
       .then((suit) => !cancelled && setState({ id, suit, status: "ok" }))
@@ -39,7 +44,7 @@ export default function SuitDetailPage({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, initialSuit]);
 
   const current = state?.id === id ? state : null;
   // full-height while loading (shop_page_pending): the footer stays below the fold instead of jumping out of view when the suit arrives
@@ -55,21 +60,22 @@ export default function SuitDetailPage({ id }: { id: string }) {
       </Container></div>
     );
   }
-  return <SuitDetail key={current.suit.id} suit={current.suit} />;
+  return <SuitDetail key={current.suit.id} suit={current.suit} linkedDesign={initialSuit ? initialDesign ?? null : undefined} />;
 }
 
 /** Variant to show first: the one in the link (?v=…, e.g. from a WhatsApp order), else the first in stock, else the first. */
-function initialVariant(variants: PublicSuitVariant[]): string | null {
+function initialVariant(variants: PublicSuitVariant[], linked?: string | null): string | null {
   if (variants.length === 0) return null;
-  let fromLink: string | null = null;
-  try { fromLink = new URLSearchParams(window.location.search).get("v"); } catch { /* not in a browser */ }
+  // `linked` comes from the server render (so server and browser agree); undefined = read the address bar (suit loaded in the browser)
+  let fromLink: string | null = linked ?? null;
+  if (linked === undefined) { try { fromLink = new URLSearchParams(window.location.search).get("v"); } catch { /* not in a browser */ } }
   return (variants.find((v) => v.id === fromLink) ?? variants.find((v) => v.inStock) ?? variants[0]).id;
 }
 
-function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
+function SuitDetail({ suit, linkedDesign }: { suit: PublicSuitDetail; linkedDesign?: string | null }) {
   const variants = suit.variants ?? [];
   // Only rendered after the client-side fetch, so reading the URL here never differs from a server render.
-  const [variantId, setVariantId] = useState<string | null>(() => initialVariant(variants));
+  const [variantId, setVariantId] = useState<string | null>(() => initialVariant(variants, linkedDesign));
   const [active, setActive] = useState(0);
   const [ratios, setRatios] = useState<Record<string, number>>({}); // photo URL -> width / height, once loaded
   const [broken, setBroken] = useState<Record<string, true>>({}); // photo URLs that failed to load
@@ -342,6 +348,11 @@ function SuitDetail({ suit }: { suit: PublicSuitDetail }) {
                 <li>Delivered all over India. Shipping charges are confirmed on WhatsApp for your PIN code.</li>
                 <li>Payment: Cash on Delivery or Prepaid UPI.</li>
                 <li>Nothing is ordered until you send the WhatsApp message and we confirm.</li>
+                <li>
+                  Questions about this suit?{" "}
+                  <a href={getWhatsAppUrl(`Hello Sara Royal Boutique, I have a question about ${suit.name} (${variant ? variant.code : suit.sku}).\n${suitPublicUrl(suit.id)}${variant ? `?v=${variant.id}` : ""}`)} target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a>.
+                </li>
+                <li>Visit us in {BUSINESS.address.addressLocality}, {BUSINESS.address.addressRegion}: {BUSINESS.hours.map((h) => `${h.label} ${h.text}`).join(", ")}.</li>
               </ul>
             </section>
             {tryOn && (

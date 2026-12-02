@@ -8,6 +8,7 @@ import UnstitchedSuit from "@/models/UnstitchedSuit";
 import { isObjectId } from "@/lib/validation";
 import { formatInrPaise } from "@/lib/money";
 import { productImageUrl, publicSiteUrl, suitPublicUrl } from "@/lib/siteUrl";
+import { displayColour } from "@/lib/suitDisplay";
 
 const BRAND = "Sara Royal Boutique";
 export const OG_IMAGE_SIZE = { w: 1200, h: 630 } as const;
@@ -32,7 +33,8 @@ export const loadSuitForMetadata = cache(async (rawId: string): Promise<MetaSuit
 const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
 export function suitDescription(s: Pick<MetaSuit, "description" | "fabric" | "color" | "salePricePaise" | "stock">): string {
-  const facts = [s.fabric, s.color].map((x) => x?.trim()).filter(Boolean).join(" · ");
+  // a bare number in the colour field is the number of designs, not a colour (see displayColour)
+  const facts = [s.fabric, displayColour(s.color)].map((x) => x?.trim()).filter(Boolean).join(" · ");
   const lead = `${facts ? `${facts}. ` : ""}${formatInrPaise(s.salePricePaise)}${s.stock > 0 ? "" : " (currently out of stock)"}.`;
   const body = s.description?.replace(/\s+/g, " ").trim();
   return clip(`${lead} ${body ? `${body} ` : ""}Unstitched suit from ${BRAND}. Order on WhatsApp.`, 200);

@@ -1,8 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import { Container, Row, Col } from "react-bootstrap";
-import { getWhatsAppUrl } from "@/utils/whatsapp";
-import { BoutiqueWhatsAppIcon, BoutiqueInstagramIcon } from "@/assets/icons/svgIcon";
+import { WHATSAPP_NUMBER, getWhatsAppUrl } from "@/utils/whatsapp";
+import { BUSINESS, addressLines, formatPhoneDisplay } from "@/lib/business";
+import { BoutiqueWhatsAppIcon, BoutiqueInstagramIcon, BoutiqueLocationPinIcon } from "@/assets/icons/svgIcon";
 import CommonButton from "@/components/common/ui/commonButton/CommonButton";
 import "./Footer.scss";
 import Image from "next/image";
@@ -36,6 +37,22 @@ const Footer: React.FC<{ clipX?: boolean }> = ({ clipX = false }) => {
               <p className="footer_tagline">
                 Elegance in every stitch. Premium stitched suits and boutique designs crafted for the modern woman.
               </p>
+              {/* the boutique's own published details (see lib/business.ts): address, hours, WhatsApp number */}
+              <address className="footer_contact">
+                <a href={BUSINESS.mapsUrl} target="_blank" rel="noopener noreferrer" className="footer_contact_line">
+                  <BoutiqueLocationPinIcon width={16} height={16} />
+                  <span>{addressLines().join(", ")}</span>
+                </a>
+                <p className="footer_contact_line">
+                  <span>{BUSINESS.hours.map((h) => `${h.label} ${h.text}`).join(" · ")}</span>
+                </p>
+                {formatPhoneDisplay(WHATSAPP_NUMBER) && (
+                  <a href={getWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="footer_contact_line">
+                    <BoutiqueWhatsAppIcon width={16} height={16} />
+                    <span>WhatsApp {formatPhoneDisplay(WHATSAPP_NUMBER)}</span>
+                  </a>
+                )}
+              </address>
             </div>
           </Col>
 

@@ -34,6 +34,9 @@ const TestimonialsSection: React.FC = () => {
 
   const canLoop = slides.length >= 3;
 
+  // no reviews yet (or the request failed): the whole section stays out, rather than showing an empty box
+  if (!isLoading && slides.length === 0) return null;
+
   return (
     <section className="testimonials_section py-section" id="testimonials">
       <div className="testimonials_section_glow" aria-hidden="true" />

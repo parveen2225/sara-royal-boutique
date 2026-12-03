@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import DesignCategoryPage from "@/components/boutique/DesignStudio/DesignCategoryPage";
-import { DESIGN_STUDIO_CATALOG } from "@/data/designStudioCatalog";
+import { PUBLIC_DESIGN_STUDIO_CATALOG } from "@/data/designStudioHidden";
 import { getFallbackCategoryBySlug } from "@/data/designStudioFallback";
 import type { DesignCategory } from "@/lib/admin/types";
 
@@ -12,7 +12,7 @@ const resolveCategory = (slug: string): DesignCategory | null => {
   const fromFallback = getFallbackCategoryBySlug(slug);
   if (fromFallback) return fromFallback;
 
-  const fromCatalog = DESIGN_STUDIO_CATALOG.find((c) => c.slug === slug);
+  const fromCatalog = PUBLIC_DESIGN_STUDIO_CATALOG.find((c) => c.slug === slug);
   if (!fromCatalog) return null;
 
   return {
@@ -28,7 +28,7 @@ const resolveCategory = (slug: string): DesignCategory | null => {
 };
 
 export async function generateStaticParams() {
-  return DESIGN_STUDIO_CATALOG.map((cat) => ({ category: cat.slug }));
+  return PUBLIC_DESIGN_STUDIO_CATALOG.map((cat) => ({ category: cat.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps) {

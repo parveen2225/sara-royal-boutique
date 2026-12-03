@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { DESIGN_STUDIO_CATALOG } from "@/data/designStudioCatalog";
+import { PUBLIC_DESIGN_STUDIO_CATALOG } from "@/data/designStudioHidden";
 import { loadSitemapSuits } from "@/lib/publicCatalog";
 import { publicSiteUrl, suitPublicUrl } from "@/lib/siteUrl";
 
@@ -16,12 +16,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      
       changeFrequency: "weekly" as const,
       priority: 0.9,
-    },
-    {
-      url: `${BASE_URL}/gallery`,
-     
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
     },
     {
       url: `${BASE_URL}/collections`,
@@ -55,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/boutique-classes-punjab`, changeFrequency: "monthly" as const, priority: 0.7 },
   ];
 
-  const designStudioRoutes = DESIGN_STUDIO_CATALOG.flatMap((cat) => [
+  const designStudioRoutes = PUBLIC_DESIGN_STUDIO_CATALOG.flatMap((cat) => [
     {
       url: `${BASE_URL}/design-studio/${cat.slug}`,
      

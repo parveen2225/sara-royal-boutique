@@ -3,6 +3,7 @@ import {
   DESIGN_STUDIO_CATALOG,
   DESIGN_STUDIO_IMAGES,
 } from "@/data/designStudioCatalog";
+import { isHiddenDesignCategory, isHiddenDesignStyle, publicCategoryDescription } from "@/data/designStudioHidden";
 import type {
   DesignCategory,
   DesignSubcategory,
@@ -32,10 +33,10 @@ export const buildDesignStudioFallback = () => {
       id: categoryId,
       name: cat.name,
       slug: cat.slug,
-      description: cat.description,
+      description: publicCategoryDescription(cat.slug, cat.description),
       image: cat.image,
       displayOrder: catIndex,
-      isActive: true,
+      isActive: !isHiddenDesignCategory(cat.slug),
       subcategoryCount: cat.subcategories.length,
       designCount: 0,
       createdAt: new Date().toISOString(),
@@ -54,7 +55,7 @@ export const buildDesignStudioFallback = () => {
         description: `${sub.name} inspiration from Sara Royal Boutique ${cat.name} collection.`,
         image: DESIGN_STUDIO_IMAGES[designIndex % DESIGN_STUDIO_IMAGES.length],
         displayOrder: subIndex,
-        isActive: true,
+        isActive: !isHiddenDesignStyle(cat.slug, sub.slug),
         designCount: 0,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -97,7 +98,7 @@ export const buildDesignStudioFallback = () => {
           newArrival: isNew,
           bridalSpecial: isBridal,
           homepageShow: isFeatured || isTrending,
-          activeStatus: true,
+          activeStatus: !isHiddenDesignStyle(cat.slug, sub.slug),
           displayOrder: designIndex,
           seoTitle: `${sub.name} ${cat.name} | Sara Royal Boutique`,
           seoDescription: `Explore ${sub.name} ${cat.name.toLowerCase()} at Sara Royal Boutique, Kharar. Premium stitching with expert fitting.`,
@@ -112,12 +113,12 @@ export const buildDesignStudioFallback = () => {
   });
 
   categories.forEach((cat) => {
-    cat.designCount = designs.filter((d) => d.categoryId === cat.id).length;
-    cat.subcategoryCount = subcategories.filter((s) => s.categoryId === cat.id).length;
+    cat.designCount = designs.filter((d) => d.categoryId === cat.id && d.activeStatus).length;
+    cat.subcategoryCount = subcategories.filter((s) => s.categoryId === cat.id && s.isActive).length;
   });
 
   subcategories.forEach((sub) => {
-    sub.designCount = designs.filter((d) => d.subcategoryId === sub.id).length;
+    sub.designCount = designs.filter((d) => d.subcategoryId === sub.id && d.activeStatus).length;
   });
 
   cachedFallback = { categories, subcategories, designs };
@@ -171,10 +172,10 @@ export const getFallbackDesigns = (filters?: {
 };
 
 export const getFallbackCategoryBySlug = (slug: string) =>
-  getFallbackDesignCategories().find((c) => c.slug === slug) ?? null;
+  getFallbackDesignCategories().find((c) => c.slug === slug && c.isActive) ?? null;
 
 export const getFallbackSubcategoryBySlug = (categorySlug: string, subSlug: string) =>
-  getFallbackDesignSubcategories(categorySlug).find((s) => s.slug === subSlug) ?? null;
+  getFallbackDesignSubcategories(categorySlug).find((s) => s.slug === subSlug && s.isActive) ?? null;
 
 export const getFallbackDesignBySlug = (slug: string) =>
   buildDesignStudioFallback().designs.find((d) => d.slug === slug && d.activeStatus) ?? null;

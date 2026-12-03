@@ -5,6 +5,7 @@ import { Container } from "react-bootstrap";
 import { motion } from "framer-motion";
 import DesignBreadcrumb from "@/components/boutique/DesignStudio/DesignBreadcrumb";
 import DesignCard from "@/components/boutique/DesignStudio/DesignCard";
+import DesignStylePanel, { styleBlurb } from "@/components/boutique/DesignStudio/DesignStylePanel";
 import DesignStudioLightboxModal from "@/components/common/Modal/DesignStudioLightboxModal/DesignStudioLightboxModal";
 import { useDesigns } from "@/hooks/useDesignStudio";
 import type { DesignCategory, DesignSubcategory, StudioDesign } from "@/lib/admin/types";
@@ -48,35 +49,36 @@ const DesignSubcategoryPage: React.FC<Props> = ({ category, subcategory }) => {
           >
             <span className="section_label">{category.name}</span>
             <h1 className="ds_hero_title">{subcategory.name}</h1>
-            <p className="ds_hero_desc">
-              {subcategory.description ||
-                `Browse ${subcategory.name} designs and get them stitched at Sara Royal Boutique.`}
-            </p>
+            <p className="ds_hero_desc">{styleBlurb(subcategory, category)}</p>
           </motion.div>
         </Container>
       </section>
 
-      <section className="ds_section">
-        <Container>
-          {isLoading ? (
-            <div className="ds_skeleton_grid" aria-hidden="true">
-              {Array.from({ length: 8 }, (_, i) => (
-                <div key={i} className="ds_skeleton_card" />
-              ))}
+      <DesignStylePanel category={category} subcategory={subcategory} />
+
+      {(isLoading || designs.length > 0) && (
+        <section className="ds_section ds_style_designs">
+          <Container>
+            <div className="ds_section_head">
+              <span className="section_label">Catalogue</span>
+              <h2 className="ds_section_title">{subcategory.name} Designs</h2>
             </div>
-          ) : designs.length === 0 ? (
-            <p className="ds_empty text-center">
-              Designs coming soon for {subcategory.name}. Contact us on WhatsApp for custom stitching.
-            </p>
-          ) : (
-            <div className="ds_grid ds_masonry">
-              {designs.map((design, i) => (
-                <DesignCard key={design.id} design={design} index={i} onOpen={setLightboxDesign} />
-              ))}
-            </div>
-          )}
-        </Container>
-      </section>
+            {isLoading ? (
+              <div className="ds_skeleton_grid" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className="ds_skeleton_card" />
+                ))}
+              </div>
+            ) : (
+              <div className="ds_grid ds_masonry">
+                {designs.map((design, i) => (
+                  <DesignCard key={design.id} design={design} index={i} onOpen={setLightboxDesign} />
+                ))}
+              </div>
+            )}
+          </Container>
+        </section>
+      )}
 
       <DesignStudioLightboxModal
         design={lightboxDesign}

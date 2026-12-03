@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/utils";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getFallbackDesignSubcategories } from "@/data/designStudioFallback";
+import { categorySlugOf, isHiddenDesignStyle } from "@/data/designStudioHidden";
 
 const parseSubcategoryBody = (body: Record<string, unknown>) => ({
   categoryId: String(body?.categoryId ?? "").trim(),
@@ -51,10 +52,12 @@ export async function GET(req: NextRequest) {
     const filter: Record<string, unknown> = listAll ? {} : { isActive: true };
     if (resolvedCategoryId) filter.categoryId = resolvedCategoryId;
 
-    const subcategories = await DesignSubcategory.find(filter)
+    const found = await DesignSubcategory.find(filter)
       .populate("categoryId", "name slug")
       .sort({ displayOrder: 1, createdAt: -1 })
       .lean();
+    // Styles the boutique does not offer (a hidden category, or a clearly hand-embroidery style) are never public (they stay in the database and in Admin).
+    const subcategories = listAll ? found : found.filter((s) => !isHiddenDesignStyle(categorySlugOf(s.categoryId), s.slug));
 
     const formatted = await Promise.all(
       subcategories.map(async (sub) => {

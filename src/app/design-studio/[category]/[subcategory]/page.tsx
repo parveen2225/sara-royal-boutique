@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import DesignSubcategoryPage from "@/components/boutique/DesignStudio/DesignSubcategoryPage";
-import { DESIGN_STUDIO_CATALOG } from "@/data/designStudioCatalog";
+import { PUBLIC_DESIGN_STUDIO_CATALOG } from "@/data/designStudioHidden";
 import {
   getFallbackCategoryBySlug,
   getFallbackSubcategoryBySlug,
@@ -15,7 +15,7 @@ const resolveCategory = (slug: string): DesignCategory | null => {
   const fromFallback = getFallbackCategoryBySlug(slug);
   if (fromFallback) return fromFallback;
 
-  const fromCatalog = DESIGN_STUDIO_CATALOG.find((c) => c.slug === slug);
+  const fromCatalog = PUBLIC_DESIGN_STUDIO_CATALOG.find((c) => c.slug === slug);
   if (!fromCatalog) return null;
 
   return {
@@ -38,7 +38,7 @@ const resolveSubcategory = (
   const fromFallback = getFallbackSubcategoryBySlug(categorySlug, subSlug);
   if (fromFallback) return fromFallback;
 
-  const cat = DESIGN_STUDIO_CATALOG.find((c) => c.slug === categorySlug);
+  const cat = PUBLIC_DESIGN_STUDIO_CATALOG.find((c) => c.slug === categorySlug);
   const sub = cat?.subcategories.find((s) => s.slug === subSlug);
   if (!sub) return null;
 
@@ -57,7 +57,7 @@ const resolveSubcategory = (
 };
 
 export async function generateStaticParams() {
-  return DESIGN_STUDIO_CATALOG.flatMap((cat) =>
+  return PUBLIC_DESIGN_STUDIO_CATALOG.flatMap((cat) =>
     cat.subcategories.map((sub) => ({
       category: cat.slug,
       subcategory: sub.slug,

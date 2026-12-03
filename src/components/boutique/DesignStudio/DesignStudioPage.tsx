@@ -56,7 +56,7 @@ const DesignStudioPage: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <span className="section_label">Inspiration Gallery</span>
+            <span className="section_label">Stitching Design Catalogue</span>
             <h1 className="ds_hero_title">
               Design <em>Studio</em>
             </h1>
@@ -127,8 +127,9 @@ const DesignStudioPage: React.FC = () => {
         <section className="ds_section ds_trending">
           <Container>
             <div className="ds_section_head">
-              <span className="section_label">Hot Picks</span>
+              <span className="section_label">Editor&apos;s Picks</span>
               <h2 className="ds_section_title">Trending Designs</h2>
+              <p className="ds_section_sub">Hand-picked by Sara Royal Boutique from across the collection.</p>
             </div>
             <div className="ds_grid ds_grid_compact">
               {trendingDesigns.map((design, i) => (
@@ -172,13 +173,13 @@ const DesignStudioPage: React.FC = () => {
                           alt={cat.name}
                           fill
                           className="ds_category_card_image"
-                          sizes="(max-width: 576px) 100vw, 33vw"
+                          sizes="(max-width: 575px) 50vw, (max-width: 991px) 33vw, (max-width: 1399px) 25vw, 17vw"
                           unoptimized={(cat.image || "").startsWith("http")}
                         />
                         <span className="ds_category_card_overlay">
                           <span className="ds_category_card_name">{cat.name}</span>
                           <span className="ds_category_card_count">
-                            {cat.subcategoryCount ?? 0} styles
+                            {cat.subcategoryCount ?? 0} {(cat.subcategoryCount ?? 0) === 1 ? "style" : "styles"}
                           </span>
                         </span>
                       </div>

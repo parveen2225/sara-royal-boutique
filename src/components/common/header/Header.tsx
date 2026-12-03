@@ -29,7 +29,6 @@ const NAV_LINKS = [
   { label: "Collections", href: "/collections" },
   { label: "Stitching", href: "/stitching" },
   { label: "Design Studio", href: "/design-studio" },
-  { label: "Gallery", href: "/gallery" },
   { label: "Services", href: "/services" },
   { label: "Classes", href: "/classes" },
   { label: "About", href: "/about" },

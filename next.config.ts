@@ -10,6 +10,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Lets a second, isolated dev/test server use its own build directory (NEXT_DIST_DIR=.next-ui) next to the main one.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // The standalone Gallery page was retired: its visitors (and old links, bookmarks and search results) land on the Design Studio.
+  // The Gallery data, its API and the Admin Gallery screen are kept for future use.
+  async redirects() {
+    return [{ source: "/gallery", destination: "/design-studio", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

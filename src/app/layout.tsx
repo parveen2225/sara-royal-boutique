@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 // The business number comes from Admin Settings (see loadBusinessPhone), so statically built pages are rebuilt at most once a minute
-// and an admin change reaches /contact, /classes, /gallery, … without a redeploy. A page's own shorter/longer value still wins.
+// and an admin change reaches /contact, /classes, /design-studio, … without a redeploy. A page's own shorter/longer value still wins.
 export const revalidate = 60;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

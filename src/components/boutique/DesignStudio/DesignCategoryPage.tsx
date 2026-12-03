@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import DesignBreadcrumb from "@/components/boutique/DesignStudio/DesignBreadcrumb";
 import DesignCard from "@/components/boutique/DesignStudio/DesignCard";
 import DesignStudioLightboxModal from "@/components/common/Modal/DesignStudioLightboxModal/DesignStudioLightboxModal";
-import { useDesignSubcategories, useDesigns } from "@/hooks/useDesignStudio";
+import { useDesignCategories, useDesignSubcategories, useDesigns } from "@/hooks/useDesignStudio";
 import type { DesignCategory, StudioDesign } from "@/lib/admin/types";
 import "./DesignStudio.scss";
 
@@ -16,8 +16,12 @@ type Props = {
   category: DesignCategory;
 };
 
-const DesignCategoryPage: React.FC<Props> = ({ category }) => {
+const DesignCategoryPage: React.FC<Props> = ({ category: fromPage }) => {
   const [lightboxDesign, setLightboxDesign] = useState<StudioDesign | null>(null);
+  // The page is built from the code catalogue; the cover an admin saved lives in the database, so prefer it.
+  const { categories } = useDesignCategories();
+  const live = categories.find((c) => c.slug === fromPage.slug);
+  const category = live ? { ...fromPage, image: live.image || fromPage.image } : fromPage;
   const { subcategories, isLoading } = useDesignSubcategories(category.slug);
   const { designs: categoryDesigns } = useDesigns({
     categorySlug: category.slug,
@@ -81,7 +85,7 @@ const DesignCategoryPage: React.FC<Props> = ({ category }) => {
       <section className="ds_section ds_subcategories">
         <Container>
           <div className="ds_section_head">
-            <span className="section_label">Subcategories</span>
+            <span className="section_label">{subcategories.length > 0 ? `${subcategories.length} ${subcategories.length === 1 ? "style" : "styles"}` : "Styles"}</span>
             <h2 className="ds_section_title">Choose Your Style</h2>
           </div>
 
@@ -92,7 +96,7 @@ const DesignCategoryPage: React.FC<Props> = ({ category }) => {
               ))}
             </div>
           ) : subcategories.length === 0 ? (
-            <p className="ds_empty">No subcategories available yet.</p>
+            <p className="ds_empty">No styles available yet.</p>
           ) : (
             <Row className="g-3">
               {subcategories.map((sub, i) => (
@@ -113,7 +117,7 @@ const DesignCategoryPage: React.FC<Props> = ({ category }) => {
                           alt={sub.name}
                           fill
                           className="ds_subcategory_card_image"
-                          sizes="(max-width: 576px) 100vw, 25vw"
+                          sizes="(max-width: 575px) 50vw, (max-width: 991px) 33vw, (max-width: 1399px) 25vw, 17vw"
                           unoptimized={(sub.image || "").startsWith("http")}
                         />
                       </div>

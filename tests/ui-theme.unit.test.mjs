@@ -17,7 +17,7 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y
 test("header tone: About keeps the legacy header; dark-hero pages are 'hero'; everything else (incl. Collections, whose legacy header was invisible in the light theme, and unknown routes) is 'plain'", () => {
   for (const p of ["/about", "/About", "/about/"]) assert.equal(headerToneFor(p), undefined, p);
   for (const p of ["/collections", "/collections/x", "/collections?page=2"]) assert.equal(headerToneFor(p), "plain", p);
-  for (const p of ["/", "/stitching", "/design-studio", "/design-studio/neck-designs", "/design-studio/a/b", "/gallery", "/services", "/classes", "/contact",
+  for (const p of ["/", "/stitching", "/design-studio", "/design-studio/neck-designs", "/design-studio/a/b", "/services", "/classes", "/contact",
     "/boutique-classes-punjab", "/designer-suits-kharar", "/ladies-tailor-kharar", "/suit-stitching-kharar", "/?utm=1"]) assert.equal(headerToneFor(p), "hero", p);
   for (const p of ["/cart", "/suits/abc", "/product/1", "/login", "/signup", "/my-account", "/forgot-password", "/verify-email", "/does-not-exist", "/classesx", "/aboutus", "/collectionsx", null, undefined]) {
     const t = headerToneFor(p); assert.ok(t === "plain" || (p == null && t === "hero"), `${p} -> ${t}`);
@@ -112,7 +112,6 @@ test("scope: restricted pages and shared files are byte-for-byte unchanged (git)
 test("responsive fixes: hero labels readable in the light theme, scoped to their own pages; no rule can reach Collections / About / Stitching", () => {
   const files = {
     "src/components/boutique/DesignStudio/DesignStudio.scss": /\.theme-light \.design_studio_page \[class\*="ds_hero"\] \.section_label \{ color: var\(--boutique-gold-light\); \}/,
-    "src/components/boutique/GalleryPage/GalleryPage.scss": /\.theme-light \.gallery_page \.gallery_page_hero \.section_label \{ color: var\(--boutique-gold-light\); \}/,
     "src/pages/ServicesPage/ServicesPage.scss": /\.theme-light \.services_page \.services_page_hero \.section_label \{ color: var\(--boutique-gold-light\); \}/,
     "src/components/boutique/SeoLandingPage/SeoLandingPage.scss": /\.theme-light \.seo_landing_page \.seo_page_hero \.section_label \{ color: var\(--boutique-gold-light\); \}/,
     "src/pages/ContactPage/ContactPage.scss": /\.contact_page \{ overflow-x: clip; \}/,
@@ -157,7 +156,7 @@ test("typography applied: heroes, section headings and previously tiny labels us
   const must = {
     "src/components/boutique/HeroSection/HeroSection.scss": ["font-size: var(--type-hero)", "text-wrap: balance", "var(--type-btn)", "var(--type-micro)"],
     "src/pages/HomePage/HomePage.scss": ["var(--type-h2)", "var(--type-lead)", "var(--type-eyebrow)"],
-    "src/pages/ServicesPage/ServicesPage.scss": ["var(--type-hero)"], "src/components/boutique/GalleryPage/GalleryPage.scss": ["var(--type-hero)"],
+    "src/pages/ServicesPage/ServicesPage.scss": ["var(--type-hero)"],
     "src/components/boutique/DesignStudio/DesignStudio.scss": ["var(--type-hero)", "var(--type-h2)"], "src/pages/ClassesPage/ClassesPage.scss": ["clamp(2.25rem, 1.3rem + 3.9vw, 4rem)", "var(--type-h2)"],
     "src/pages/ContactPage/ContactPage.scss": ["var(--type-hero)", "var(--type-h2)"], "src/components/boutique/SeoLandingPage/SeoLandingPage.scss": ["var(--type-hero)"],
     "src/pages/CartPage/cart.scss": ["var(--type-h2)", "var(--type-small)"],

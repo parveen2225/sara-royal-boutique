@@ -10,7 +10,7 @@ export type HeaderTone = "hero" | "plain";
 // so it now uses the themed "plain" bar like the other shop pages. The dark theme looks the same (a dark bar on a dark page).
 const UNCHANGED = /^\/about(\/|$)/i;
 const HERO_PREFIXES = [
-  "/stitching", "/design-studio", "/gallery", "/services", "/classes", "/contact",
+  "/stitching", "/design-studio", "/services", "/classes", "/contact",
   "/boutique-classes-punjab", "/designer-suits-kharar", "/ladies-tailor-kharar", "/suit-stitching-kharar",
 ];
 

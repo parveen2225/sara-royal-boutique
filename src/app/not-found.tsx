@@ -10,8 +10,8 @@ export default function NotFound() {
           <nav aria-label="Helpful pages">
             <ul className="d-flex flex-wrap gap-3 mt-4">
               <li><Link href="/">Home</Link></li>
+              <li><Link href="/design-studio">Design Studio</Link></li>
               <li><Link href="/services">Services</Link></li>
-              <li><Link href="/gallery">Gallery</Link></li>
               <li><Link href="/contact">Contact</Link></li>
             </ul>
           </nav>

@@ -14,7 +14,6 @@ const FOOTER_LINKS = [
   { label: "Home", href: "/" },
   { label: "Collections", href: "/collections" },
   { label: "Stitching", href: "/stitching" },
-  { label: "Gallery", href: "/gallery" },
   { label: "Classes", href: "/classes" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },

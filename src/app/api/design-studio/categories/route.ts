@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/utils";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getFallbackDesignCategories } from "@/data/designStudioFallback";
+import { isHiddenDesignCategory, isHiddenDesignStyle, publicCategoryDescription } from "@/data/designStudioHidden";
 
 const parseCategoryBody = (body: Record<string, unknown>) => ({
   name: String(body?.name ?? "").trim(),
@@ -38,17 +39,27 @@ export async function GET(req: NextRequest) {
   try {
     await connectMongo();
     const filter = listAll ? {} : { isActive: true };
-    const categories = await DesignCategory.find(filter)
+    const found = await DesignCategory.find(filter)
       .sort({ displayOrder: 1, createdAt: -1 })
       .lean();
+    // Categories the boutique does not offer stay in the database and in Admin, but are never public.
+    const categories = listAll ? found : found.filter((c) => !isHiddenDesignCategory(c.slug));
 
     const formatted = await Promise.all(
       categories.map(async (cat) => {
-        const [subcategoryCount, designCount] = await Promise.all([
-          DesignSubcategory.countDocuments({ categoryId: cat._id, ...(listAll ? {} : { isActive: true }) }),
-          Design.countDocuments({ categoryId: cat._id, ...(listAll ? {} : { activeStatus: true }) }),
-        ]);
-        return formatDesignCategory(cat, { subcategoryCount, designCount });
+        if (listAll) {
+          const [subcategoryCount, designCount] = await Promise.all([
+            DesignSubcategory.countDocuments({ categoryId: cat._id }),
+            Design.countDocuments({ categoryId: cat._id }),
+          ]);
+          return formatDesignCategory(cat, { subcategoryCount, designCount });
+        }
+        // Public: count only the styles (and their designs) the boutique offers; hand-embroidery styles are hidden, not deleted.
+        const styles = await DesignSubcategory.find({ categoryId: cat._id, isActive: true }).select("slug").lean();
+        const visibleIds = styles.filter((s) => !isHiddenDesignStyle(cat.slug, s.slug)).map((s) => s._id);
+        const designCount = await Design.countDocuments({ categoryId: cat._id, activeStatus: true, subcategoryId: { $in: visibleIds } });
+        const out = formatDesignCategory(cat, { subcategoryCount: visibleIds.length, designCount });
+        return { ...out, description: publicCategoryDescription(cat.slug, out.description) };
       }),
     );
 

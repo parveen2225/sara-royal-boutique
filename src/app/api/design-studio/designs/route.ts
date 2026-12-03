@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/utils";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getFallbackDesigns, getFallbackDesignBySlug } from "@/data/designStudioFallback";
+import { categorySlugOf, isHiddenDesignStyle } from "@/data/designStudioHidden";
 
 const parseDesignBody = (body: Record<string, unknown>) => ({
   title: String(body?.title ?? "").trim(),
@@ -114,6 +115,9 @@ export async function GET(req: NextRequest) {
         .populate("categoryId", "name slug")
         .populate("subcategoryId", "name slug")
         .lean();
+      if (design && !listAll && isHiddenDesignStyle(categorySlugOf(design.categoryId), categorySlugOf(design.subcategoryId))) {
+        return jsonError("Design not found", 404);
+      }
       if (!design) {
         const fallback = getFallbackDesignBySlug(slug);
         return fallback ? jsonOk(formatStudioDesign(fallback)) : jsonError("Design not found", 404);
@@ -127,6 +131,9 @@ export async function GET(req: NextRequest) {
       .populate("subcategoryId", "name slug")
       .sort({ displayOrder: 1, createdAt: -1 })
       .lean();
+
+    // Designs of a category or style the boutique does not offer (for example from the Trending strip) are never public.
+    if (!listAll) designs = designs.filter((d) => !isHiddenDesignStyle(categorySlugOf(d.categoryId), categorySlugOf(d.subcategoryId)));
 
     if (search) {
       designs = designs.filter((d) => {

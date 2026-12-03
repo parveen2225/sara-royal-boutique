@@ -6,8 +6,8 @@
 export const BUSINESS = {
   name: "Sara Royal Boutique",
   address: {
-    streetAddress: "H 270, Mata Gujri Ave, near S.K.R.M College",
-    addressLocality: "Kharar",
+    streetAddress: "H No. 270, Mata Gujri Avenue, Near S.K.R.M. College",
+    addressLocality: "Kharar, S.A.S. Nagar (Mohali)",
     addressRegion: "Punjab",
     postalCode: "140301",
     addressCountry: "IN",
@@ -23,7 +23,20 @@ export const BUSINESS = {
   googleListingUrl: "https://maps.app.goo.gl/tcAPThvx9ABb6VbC9",
 } as const;
 
-export const addressLines = () => [BUSINESS.address.streetAddress, `${BUSINESS.address.addressLocality}, ${BUSINESS.address.addressRegion} ${BUSINESS.address.postalCode}`];
+/**
+ * The boutique's common business contact and WhatsApp number (digits with country code). It is the FALLBACK only: the real value is the
+ * admin-managed "WhatsApp number" in Admin Settings, served to the website and the mobile app by GET /api/settings/public (see
+ * lib/businessPhone.ts). Replaces the former Classes / Hiring / Gallery number everywhere.
+ */
+export const DEFAULT_BUSINESS_PHONE = "919988854440";
+
+/**
+ * The ONE standard public address (owner-approved wording), used by the footer, Contact, Classes, Hiring, the trust strip, the map
+ * link text and the structured data. The mobile app keeps the same text in its own copy (src/lib/businessContact.ts).
+ * The Udyam block on the About page is the registered record as printed on the certificate and is deliberately not derived from this.
+ */
+export const addressLines = () => [`${BUSINESS.address.streetAddress},`, `${BUSINESS.address.addressLocality}, ${BUSINESS.address.addressRegion} – ${BUSINESS.address.postalCode}, India`];
+export const fullAddress = () => addressLines().join(" ");
 
 /** A real-looking number: digits only, country code first, and not the dev placeholder (99999999999). */
 export function usablePhone(digits: string | null | undefined): string | null {
@@ -38,4 +51,10 @@ export function formatPhoneDisplay(digits: string | null | undefined): string {
   const d = usablePhone(digits);
   if (!d) return "";
   return d.startsWith("91") && d.length === 12 ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : `+${d}`;
+}
+
+/** tel: link for a number in digits ("919988854440" -> "tel:+919988854440"); null when the number is not usable. */
+export function telHref(digits: string | null | undefined): string | null {
+  const d = usablePhone(digits);
+  return d ? `tel:+${d}` : null;
 }

@@ -3,14 +3,15 @@
 // names, prices, discounts, designs and stock. Read-only. Every reader returns null when the database cannot be reached
 // (a build without a database, an outage): callers then fall back to loading in the browser as before.
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import connectMongo, { isMongoConfigured } from "@/lib/mongodb";
 import UnstitchedSuit from "@/models/UnstitchedSuit";
-import "@/models/SuitCategory"; // populate("categoryIds") needs the model registered
+import SuitCategory from "@/models/SuitCategory"; // also registers the model populate("categoryIds") needs
 import HeroBanner from "@/models/HeroBanner";
 import { formatHeroBanner } from "@/lib/api/utils";
 import { toPublicDetail, toPublicListItem } from "@/lib/publicSuits";
 import { isObjectId } from "@/lib/validation";
-import type { PublicSuitDetail, PublicSuitListItem } from "@/lib/shopApi";
+import type { PublicCategory, PublicSuitDetail, PublicSuitListItem, SuitList } from "@/lib/shopApi";
 import type { HeroBanner as HeroBannerType } from "@/lib/admin/types";
 
 const SORTS = { newest: { createdAt: -1, _id: -1 } } as const;
@@ -38,6 +39,50 @@ export async function loadSuitList(opts: { limit: number; featured?: boolean }):
     const docs = await UnstitchedSuit.find(filter).sort(SORTS.newest).limit(Math.min(48, Math.max(1, opts.limit))).populate("categoryIds", "name slug active").lean();
     return json<PublicSuitListItem[]>(docs.map((d) => toPublicListItem(d as never)));
   });
+}
+
+/** What the Collections page needs to draw its DEFAULT view (page 1, newest first, no search or category) on the server. */
+export type CollectionsSeed = { list: SuitList; categories: PublicCategory[] };
+export const COLLECTIONS_PAGE_SIZE = 12; // the page's own page size (SuitCollectionsPage PAGE_SIZE)
+
+/** The uncached read (database unavailable = null). Exported so tests can compare it with the public API. */
+export const readCollectionsSeed = () =>
+  guarded(async () => {
+    await connectMongo();
+    const filter = { status: "published" };
+    const [total, docs, cats] = await Promise.all([
+      UnstitchedSuit.countDocuments(filter),
+      UnstitchedSuit.find(filter).sort(SORTS.newest).limit(COLLECTIONS_PAGE_SIZE).populate("categoryIds", "name slug active").lean(),
+      SuitCategory.find({ active: true }).sort({ displayOrder: 1, name: 1 }).select("name slug description").lean(),
+    ]);
+    return json<CollectionsSeed>({
+      list: { items: docs.map((d) => toPublicListItem(d as never)), total, page: 1, limit: COLLECTIONS_PAGE_SIZE, pages: Math.max(1, Math.ceil(total / COLLECTIONS_PAGE_SIZE)) },
+      categories: cats.map((c) => ({ id: String(c._id), name: c.name, slug: c.slug, description: c.description })),
+    });
+  });
+
+// Shared between visitors and server instances for a minute, so the page does not query the database on every visit. Throws instead of
+// returning null, so an outage is never remembered as "no suits".
+const cachedCollectionsSeed = unstable_cache(
+  async (): Promise<CollectionsSeed> => {
+    const seed = await readCollectionsSeed();
+    if (!seed) throw new Error("catalogue unavailable");
+    return seed;
+  },
+  ["collections-default-view-v1"],
+  { revalidate: 60 },
+);
+
+/**
+ * The same data GET /api/suits (page 1, 12, newest) and GET /api/suit-categories return, read on the server so the Collections page's
+ * default view is in the first HTML. null = database unavailable (the page then loads in the browser as before).
+ */
+export async function loadCollectionsSeed(): Promise<CollectionsSeed | null> {
+  try {
+    return await cachedCollectionsSeed();
+  } catch {
+    return null;
+  }
 }
 
 export type SuitLookup = { status: "ok"; suit: PublicSuitDetail } | { status: "notfound" } | null;

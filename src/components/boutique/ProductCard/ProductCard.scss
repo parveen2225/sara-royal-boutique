@@ -124,10 +124,14 @@
     text-align: center;
     background: rgba(8, 12, 20, 0.72);
     color: var(--gold);
-    font-size: 0.65rem;
+    font-size: var(--type-micro);
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
+    max-width: calc(100% - 1.8rem); // a long category name is shortened, never pushed out of the card
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     padding: 0.28rem 0.8rem;
     border-radius: 2rem;
     border: 1px solid rgba(201, 168, 76, 0.35);
@@ -137,7 +141,7 @@
     line-height: 1.4;
 
     @media (max-width: 767px) {
-      font-size: 0.4rem;
+      font-size: var(--type-micro);
       padding: 0.2rem 0.6rem;
       top: auto;
       bottom: -5px;
@@ -183,7 +187,7 @@
       }
 
       @media (max-width: 767px) {
-        font-size: 0.65rem;
+        font-size: var(--type-micro);
         padding: 0.58rem 1.2rem;
       }
     }
@@ -236,7 +240,7 @@
   }
 
   .product_card_price_label {
-    font-size: 0.67rem;
+    font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -307,7 +311,7 @@
     @media (max-width: 767px) {
       padding: 0.4rem 0.6rem;
       gap: 0rem;
-      font-size: 0.625rem;
+      font-size: var(--type-micro);
       text-transform: capitalize;
       min-height: 2rem;
 

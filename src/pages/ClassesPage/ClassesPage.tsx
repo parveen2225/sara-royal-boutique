@@ -11,9 +11,11 @@ import {
   CLASSES_FEATURES,
   CLASSES_IMAGES,
   CLASSES_STATS,
-  CLASSES_WHATSAPP_URL,
+  classesWhatsAppUrl,
 } from "@/data/classesContent";
 import "./ClassesPage.scss";
+import { addressLines, formatPhoneDisplay, telHref } from "@/lib/business";
+import { getBusinessPhone } from "@/lib/businessPhone";
 
 const ClassesPage: React.FC = () => {
   return (
@@ -56,7 +58,7 @@ const ClassesPage: React.FC = () => {
               <div className="classes_hero_actions">
                 <CommonButton
                   role="link"
-                  to={CLASSES_WHATSAPP_URL}
+                  to={classesWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="classes_btn classes_btn_primary"
@@ -179,7 +181,7 @@ const ClassesPage: React.FC = () => {
               <p className="classes_fee_note">Per person · All skill levels welcome</p>
               <CommonButton
                 role="link"
-                to={CLASSES_WHATSAPP_URL}
+                to={classesWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="classes_btn classes_btn_primary classes_fee_cta"
@@ -236,7 +238,7 @@ const ClassesPage: React.FC = () => {
                   </p>
                   <CommonButton
                     role="link"
-                    to={CLASSES_WHATSAPP_URL}
+                    to={classesWhatsAppUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="classes_btn classes_btn_primary"
@@ -253,9 +255,12 @@ const ClassesPage: React.FC = () => {
                     <div>
                       <p className="classes_join_contact_label">Address</p>
                       <p className="classes_join_contact_value">
-                        #270, Mata Gujri Avenue,
-                        <br />
-                        Kharar, Punjab.
+                        {addressLines().map((line, i) => (
+                          <React.Fragment key={line}>
+                            {i > 0 && <br />}
+                            {line}
+                          </React.Fragment>
+                        ))}
                       </p>
                     </div>
                   </div>
@@ -263,8 +268,8 @@ const ClassesPage: React.FC = () => {
                     <span className="classes_join_contact_icon">📞</span>
                     <div>
                       <p className="classes_join_contact_label">Contact</p>
-                      <a href="tel:+919779379004" className="classes_join_contact_phone">
-                        +91 97793-79004
+                      <a href={telHref(getBusinessPhone()) ?? undefined} className="classes_join_contact_phone">
+                        {formatPhoneDisplay(getBusinessPhone())}
                       </a>
                       <p className="classes_join_contact_note">WhatsApp / Call</p>
                     </div>

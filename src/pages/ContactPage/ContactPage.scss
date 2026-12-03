@@ -76,12 +76,12 @@
 
       &::before {
         content: "✦ ";
-        font-size: 0.6rem;
+        font-size: var(--type-micro);
       }
 
       &::after {
         content: " ✦";
-        font-size: 0.6rem;
+        font-size: var(--type-micro);
       }
     }
 
@@ -122,26 +122,6 @@
         color: var(--boutique-text);
         display: block;
         margin-bottom: 0.35rem;
-      }
-    }
-
-    .contact_rating {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-top: 0.75rem;
-      padding-top: 0.75rem;
-      border-top: 1px solid var(--boutique-border);
-
-      .rating_stars {
-        color: #facc15;
-        font-size: 0.85rem;
-        letter-spacing: 0.05em;
-      }
-
-      .rating_text {
-        font-size: var(--type-small);
-        color: var(--boutique-muted);
       }
     }
   }

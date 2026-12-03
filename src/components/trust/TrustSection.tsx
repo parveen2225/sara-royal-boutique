@@ -1,6 +1,7 @@
 import { BoutiqueLocationPinIcon, BoutiqueWhatsAppIcon } from "@/assets/icons/svgIcon";
 import { BUSINESS, addressLines, formatPhoneDisplay } from "@/lib/business";
-import { WHATSAPP_NUMBER, getWhatsAppUrl } from "@/utils/whatsapp";
+import { getWhatsAppUrl } from "@/utils/whatsapp";
+import { getBusinessPhone } from "@/lib/businessPhone";
 import "./TrustSection.scss";
 
 /**
@@ -9,7 +10,7 @@ import "./TrustSection.scss";
  * badges or policies are made up here. Server component (no JavaScript needed).
  */
 export default function TrustSection() {
-  const phone = formatPhoneDisplay(WHATSAPP_NUMBER);
+  const phone = formatPhoneDisplay(getBusinessPhone());
   const [street, town] = addressLines();
   return (
     <section className="trust_section" aria-labelledby="trust-title">

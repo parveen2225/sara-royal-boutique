@@ -81,7 +81,7 @@
     }
 
     .breadcrumb_sep {
-      font-size: 0.5rem;
+      font-size: var(--type-micro);
       color: var(--gold);
       line-height: 1;
     }
@@ -318,7 +318,7 @@
 
         .trust_icon {
           color: var(--gold);
-          font-size: 0.55rem;
+          font-size: var(--type-micro);
         }
       }
     }

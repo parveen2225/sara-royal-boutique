@@ -37,6 +37,24 @@ test("list: same suits, same order, same fields as GET /api/suits (newest and fe
   assert.equal((await C.loadSuitList({ limit: 12 })).some((s) => s.name === "Hidden"), false);
 });
 
+test("Collections default view: the server's seed equals GET /api/suits (page 1, 12, newest) and GET /api/suit-categories", async () => {
+  const cat = await Cat.create({ name: "Winter", slug: "winter", active: true, displayOrder: 1 });
+  await Cat.create({ name: "Hidden cat", slug: "hidden-cat", active: false });
+  for (let i = 0; i < 14; i++) await mk({ name: `S${i}`, categoryIds: i % 2 ? [cat._id] : [], createdAt: new Date(2026, 0, i + 1), stock: i % 3 ? 4 : 0 });
+  await mk({ name: "Hidden", status: "draft" });
+  await mk({ name: "V", stock: 2, variants: [{ code: "x-V1", images: [{ url: u(2), publicId: "" }], stock: 2 }] });
+  const seed = await C.readCollectionsSeed();
+  const apiPage = (await json(await R.list.GET(await makeReq("/api/suits?limit=12", { ip: ip() })))).body.data;
+  assert.deepEqual(clean(seed.list), clean(apiPage));
+  assert.equal(seed.list.items.length, 12);
+  assert.equal(seed.list.pages, 2);
+  assert.equal(seed.list.items.some((x) => x.name === "Hidden"), false);
+  const Cats = await import("../src/app/api/suit-categories/route.ts");
+  const apiCats = (await json(await Cats.GET())).body.data;
+  assert.deepEqual(clean(seed.categories), clean(apiCats));
+  assert.deepEqual(seed.categories.map((c) => c.slug), ["winter"], "inactive categories are not offered");
+});
+
 test("detail: same data and related suits as GET /api/suits/:id; unknown, draft and malformed keys are 'notfound'", async () => {
   const cat = await Cat.create({ name: "Winter", slug: "winter", active: true });
   const a = await mk({ name: "A", categoryIds: [cat._id], description: "d" });

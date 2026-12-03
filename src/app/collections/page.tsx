@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import SuitCollectionsPage from "@/pages/SuitCollectionsPage/SuitCollectionsPage";
 import JsonLd from "@/components/seo/JsonLd";
-import { loadSuitList } from "@/lib/publicCatalog";
+import { loadCollectionsSeed } from "@/lib/publicCatalog";
 import { OG_BASE, breadcrumbJsonLd, suitListJsonLd } from "@/lib/seo";
 import { publicSiteUrl } from "@/lib/siteUrl";
 
@@ -14,20 +14,27 @@ export const metadata: Metadata = {
   openGraph: { ...OG_BASE, url: "/collections" },
 };
 
-// The page is drawn in the browser, so the server HTML would otherwise be an empty <main> with the footer right under the header,
-// and the footer would jump out of view when the products arrive. The full-height placeholder keeps the footer below the fold.
-// The structured data lists the real newest suits (names and links), read from the database on the server.
-export const revalidate = 300;
+// The DEFAULT view (page 1, newest first, no search or category) is drawn on the server, so the heading, the suits, their prices,
+// thumbnails, designs and stock are in the first HTML. The data is shared for a minute (see loadCollectionsSeed). Any other URL
+// (?q ?category ?sort ?page) is drawn in the browser exactly as before; the full-height placeholder keeps its footer below the fold.
+// Reading searchParams makes this route render per request; the expensive part (the database read) stays cached.
+const isDefaultView = (sp: Record<string, string | string[] | undefined>) => {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const page = Number(one(sp.page) || 1);
+  return !one(sp.q).trim() && !one(sp.category) && (one(sp.sort) === "" || one(sp.sort) === "newest") && (one(sp.page) === "" || page === 1) && !one(sp.featured) && !one(sp.limit);
+};
 
-export default async function Collections() {
+export default async function Collections({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const base = publicSiteUrl();
-  const suits = await loadSuitList({ limit: 12 });
+  const seed = await loadCollectionsSeed();
+  const suits = seed?.list.items ?? null;
+  const initial = seed && isDefaultView(await searchParams) ? seed : undefined;
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", url: `${base}/` }, { name: "Collections", url: `${base}/collections` }])} />
       {suits && suits.length > 0 && <JsonLd data={suitListJsonLd(suits, base)} />}
       <Suspense fallback={<div className="boutique_page shop_page shop_page_pending" aria-busy="true" />}>
-        <SuitCollectionsPage />
+        <SuitCollectionsPage initial={initial} />
       </Suspense>
     </>
   );

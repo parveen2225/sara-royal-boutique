@@ -7,7 +7,7 @@ import CommonButton from "@/components/common/ui/commonButton/CommonButton";
 import {
   CLASSES_IMAGES,
   CLASSES_PROMO_POINTS,
-  CLASSES_WHATSAPP_URL,
+  classesWhatsAppUrl,
 } from "@/data/classesContent";
 import { BoutiqueWhatsAppIcon } from "@/assets/icons/svgIcon";
 import "./ClassesPromoSection.scss";
@@ -83,7 +83,7 @@ const ClassesPromoSection: React.FC = () => {
               </CommonButton>
               <CommonButton
                 role="link"
-                to={CLASSES_WHATSAPP_URL}
+                to={classesWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="classes_promo_wa_btn"

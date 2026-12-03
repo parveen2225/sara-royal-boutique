@@ -83,6 +83,18 @@ const Header: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [menuOpen]);
 
+  // Escape closes the mobile menu and hands focus back to the button that opened it
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      document.querySelector<HTMLElement>(".boutique_hamburger")?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   // Lock body scroll when mobile menu is open
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -127,6 +139,7 @@ const Header: React.FC = () => {
                 href={href}
                 prefetch={NO_PREFETCH.has(href) ? false : undefined}
                 className={`header_nav_link ${pathname === href ? "active" : ""}`}
+                aria-current={pathname === href ? "page" : undefined}
               >
                 {label}
               </Link>
@@ -220,6 +233,7 @@ const Header: React.FC = () => {
         id="boutique-mobile-menu"
         className={`boutique_mobile_menu ${menuOpen ? "is-open" : ""}`}
         aria-hidden={!menuOpen}
+        inert={!menuOpen}
         role="dialog"
         aria-label="Mobile navigation"
       >
@@ -252,6 +266,7 @@ const Header: React.FC = () => {
               href={href}
               prefetch={NO_PREFETCH.has(href) ? false : undefined}
               className={`mobile_nav_link ${pathname === href ? "active" : ""}`}
+              aria-current={pathname === href ? "page" : undefined}
               onClick={() => setMenuOpen(false)}
               style={{
                 animationDelay: menuOpen ? `${i * 45}ms` : "0ms",
@@ -266,6 +281,23 @@ const Header: React.FC = () => {
               />
             </Link>
           ))}
+          {showAccount && (
+            <Link
+              href="/my-account#my-orders"
+              prefetch={false}
+              className="mobile_nav_link mobile_nav_account"
+              onClick={(e) => {
+                setMenuOpen(false);
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (/^\/my-account/.test(pathname ?? "")) return;
+                e.preventDefault();
+                openAuth("login", { next: "/my-account" });
+              }}
+            >
+              <span className="link_label">My Account &amp; Orders</span>
+              <BoutiqueArrowRightIcon width={15} height={15} className="link_arrow" aria-hidden="true" />
+            </Link>
+          )}
         </nav>
 
         {/* Footer section */}

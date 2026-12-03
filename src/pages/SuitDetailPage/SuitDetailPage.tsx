@@ -16,7 +16,7 @@ import SuitImageLightbox from "@/components/shop/SuitImageLightbox";
 import ShareProductButton from "@/components/shop/ShareProductButton";
 import StickyBuyBar from "@/components/shop/StickyBuyBar";
 import { displayColour } from "@/lib/suitDisplay";
-import { BUSINESS } from "@/lib/business";
+import { BUSINESS, fullAddress } from "@/lib/business";
 import { getWhatsAppUrl } from "@/utils/whatsapp";
 import { suitPublicUrl } from "@/lib/siteUrl";
 import TryOnPanel, { SparkleIcon } from "@/components/tryOn/TryOnPanel";
@@ -352,7 +352,7 @@ function SuitDetail({ suit, linkedDesign }: { suit: PublicSuitDetail; linkedDesi
                   Questions about this suit?{" "}
                   <a href={getWhatsAppUrl(`Hello Sara Royal Boutique, I have a question about ${suit.name} (${variant ? variant.code : suit.sku}).\n${suitPublicUrl(suit.id)}${variant ? `?v=${variant.id}` : ""}`)} target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a>.
                 </li>
-                <li>Visit us in {BUSINESS.address.addressLocality}, {BUSINESS.address.addressRegion}: {BUSINESS.hours.map((h) => `${h.label} ${h.text}`).join(", ")}.</li>
+                <li>Visit us: {fullAddress()} ({BUSINESS.hours.map((h) => `${h.label} ${h.text}`).join(", ")}).</li>
               </ul>
             </section>
             {tryOn && (

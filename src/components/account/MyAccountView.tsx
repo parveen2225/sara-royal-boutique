@@ -116,7 +116,8 @@ export default function MyAccountView() {
               <span className="acct_badge"><CheckIcon size={13} /> Email verified</span>
             </div>
             <div className="acct_hero_actions">
-              <Link href="/collections" className="acct_btn is_solid"><BagIcon size={17} /> Continue shopping</Link>
+              <a href="#my-orders" className="acct_btn is_solid"><BagIcon size={17} /> My Orders</a>
+              <Link href="/collections" className="acct_btn">Continue shopping</Link>
               <button type="button" className="acct_btn" onClick={out} disabled={leaving} aria-busy={leaving || undefined}>
                 {leaving ? <span className="acct_spinner" aria-hidden="true" /> : <LogoutIcon size={17} />} Log out
               </button>
@@ -125,6 +126,9 @@ export default function MyAccountView() {
 
           {loadError && <Notice tone="error"><p>{loadError}</p></Notice>}
           {saved && <Notice tone="success"><p>{saved}</p></Notice>}
+
+          {/* orders first: it is what customers come here for */}
+          <MyOrdersPanel />
 
           <div className="acct_grid">
             <section className="acct_panel" aria-labelledby="acct-profile-title">
@@ -167,8 +171,6 @@ export default function MyAccountView() {
               <p className="acct_hint_text">We will email you a secure link to choose a new password.</p>
             </section>
           </div>
-
-          <MyOrdersPanel />
         </div>
       </div>
     );

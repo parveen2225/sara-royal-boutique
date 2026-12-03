@@ -7,6 +7,7 @@ import GalleryLightboxModal from "@/components/common/Modal/GalleryLightboxModal
 import { useGallery } from "@/hooks/useGallery";
 import { GALLERY_CATEGORIES, type GalleryCategory } from "@/lib/admin/types";
 import "./GalleryPage.scss";
+import { getBusinessPhone } from "@/lib/businessPhone";
 
 type FilterValue = "All" | GalleryCategory;
 
@@ -79,7 +80,7 @@ const GalleryPage: React.FC = () => {
           ) : items.length === 0 ? (
             <div className="gallery_empty text-center" role="status">
               <p>{hasError ? "We couldn’t load the gallery right now." : "No gallery images in this category yet."}</p>
-              <a href="https://wa.me/919779379004" target="_blank" rel="noopener noreferrer">Ask us to share our latest work</a>
+              <a href={`https://wa.me/${getBusinessPhone()}`} target="_blank" rel="noopener noreferrer">Ask us to share our latest work</a>
             </div>
           ) : (
             <>

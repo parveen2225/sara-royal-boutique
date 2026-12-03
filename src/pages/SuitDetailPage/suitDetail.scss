@@ -38,7 +38,7 @@
   }
   .shop_variant_out {
     position: absolute; left: 0; right: 0; bottom: 0; padding: 0.15rem 0;
-    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-align: center;
+    font-size: var(--type-micro); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-align: center;
     color: #fff; background: rgba(0, 0, 0, 0.62);
   }
 }

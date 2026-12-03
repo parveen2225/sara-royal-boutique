@@ -1,6 +1,8 @@
-export const CLASSES_WHATSAPP_URL = `https://wa.me/919779379004?text=${encodeURIComponent(
-  "Hello! I'm interested in joining the Sewing Classes at Sara Royal Boutique. Please share more details.",
-)}`;
+import { getWhatsAppUrl } from "@/utils/whatsapp";
+
+/** Class enquiries go to the common business WhatsApp number (Admin Settings, default +91 99888 54440); same message as before. */
+export const classesWhatsAppUrl = () =>
+  getWhatsAppUrl("Hello! I'm interested in joining the Sewing Classes at Sara Royal Boutique. Please share more details.");
 
 export const CLASSES_IMAGES = {
   hero: "/images/classes/classes_banner1.png",

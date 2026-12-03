@@ -27,6 +27,17 @@ import {
   uploadOneFile,
 } from "@/components/admin/designStudio/types";
 
+/** Runs `fn` in a microtask unless the effect was cleaned up first; returns the effect's cleanup. */
+function defer(fn: () => void): () => void {
+  let cancelled = false;
+  queueMicrotask(() => {
+    if (!cancelled) fn();
+  });
+  return () => {
+    cancelled = true;
+  };
+}
+
 export function useDesignStudioAdmin() {
   const [activeTab, setActiveTab] = useState<AdminTab>("designs");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -208,29 +219,31 @@ export function useDesignStudioAdmin() {
     await Promise.all([loadCategories(), loadSubcategories(), loadDesigns()]);
   }, [loadCategories, loadSubcategories, loadDesigns]);
 
-  useEffect(() => {
+  // Effects that start a load run one microtask later (and not at all after unmount). The loads set state when they start, and
+  // doing that synchronously inside an effect forces an extra render pass; the data they fetch and the final state are unchanged.
+  useEffect(() => defer(() => {
     loadCategories().catch(() => {});
     loadSubcategories().catch(() => {});
-  }, [loadCategories, loadSubcategories]);
+  }), [loadCategories, loadSubcategories]);
 
-  useEffect(() => {
+  useEffect(() => defer(() => {
     loadDesigns().catch(() => {});
-  }, [loadDesigns]);
+  }), [loadDesigns]);
 
-  useEffect(() => {
+  useEffect(() => defer(() => {
     loadFilterSubcategories(designFilters.category).catch(() => {});
     if (!designFilters.category) {
       setDesignFilters((prev) => ({ ...prev, subcategory: "" }));
     }
-  }, [designFilters.category, loadFilterSubcategories]);
+  }), [designFilters.category, loadFilterSubcategories]);
 
-  useEffect(() => {
+  useEffect(() => defer(() => {
     if (designForm.categoryId) {
       loadFormSubcategories(designForm.categoryId).catch(() => {});
     } else {
       setFormSubcategories([]);
     }
-  }, [designForm.categoryId, loadFormSubcategories]);
+  }), [designForm.categoryId, loadFormSubcategories]);
 
   // Default the subcategory form to the first category (same condition as before; applied during render, guarded).
   if (!subcategoryForm.categoryId && !editingSubcategoryId && categories.length > 0) {

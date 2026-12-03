@@ -51,7 +51,7 @@ test("a placeholder or missing phone number is never published or shown", () => 
   }
   assert.equal("telephone" in localBusinessJsonLd("919999999999", B)["@graph"][0], false);
   assert.equal(formatPhoneDisplay("919988854440"), "+91 99888 54440");
-  assert.deepEqual(addressLines(), ["H 270, Mata Gujri Ave, near S.K.R.M College", "Kharar, Punjab 140301"]);
+  assert.deepEqual(addressLines(), ["H No. 270, Mata Gujri Avenue, Near S.K.R.M. College,", "Kharar, S.A.S. Nagar (Mohali), Punjab – 140301, India"]);
 });
 
 test("breadcrumbs, suit list and script escaping", () => {

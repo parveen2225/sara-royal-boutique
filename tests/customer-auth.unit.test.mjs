@@ -91,8 +91,9 @@ test("header account link: hidden on Collections, About and admin; shown elsewhe
 
 test("static: Collections and About pages are byte-for-byte unchanged (git)", () => {
   const files = execFileSync("git", ["ls-files", "src/pages/CollectionsPage", "src/pages/AboutPage", "src/app/collections", "src/app/about"], { cwd: root, encoding: "utf8" }).trim().split("\n").filter(Boolean)
-    .filter((f) => f !== "src/app/collections/page.tsx"); // Phase 1 (requested): Suspense placeholder that stops the Collections footer jumping
-  assert.ok(files.length >= 4, files.join(","));
+    // Phase 4 (approved): server-rendered default Collections view (page.tsx), 11px labels, About address/typography
+    .filter((f) => f !== "src/app/collections/page.tsx" && f !== "src/pages/CollectionsPage/CollectionsPage.scss" && f !== "src/pages/AboutPage/AboutPage.scss"); // Phase 4: smallest labels of the Stitching page grow to 11px // Phase 1 (requested): Suspense placeholder that stops the Collections footer jumping
+  assert.ok(files.length >= 3, files.join(","));
   const changed = execFileSync("git", ["status", "--porcelain", "--", ...files], { cwd: root, encoding: "utf8" }).trim();
   assert.equal(changed, "", `Collections/About must not change:\n${changed}`);
 });

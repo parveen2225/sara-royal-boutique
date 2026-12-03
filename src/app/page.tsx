@@ -4,7 +4,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import { loadActiveHeroBanner, loadSuitList } from "@/lib/publicCatalog";
 import { OG_BASE, localBusinessJsonLd } from "@/lib/seo";
 import { splitRails, RAIL_NEW_COUNT } from "@/lib/suitDisplay";
-import { WHATSAPP_NUMBER } from "@/utils/whatsapp";
+import { loadBusinessPhone } from "@/lib/businessPhoneServer";
 
 // The hero banner and the two suit rows are read on the server and the page is rebuilt at most once a minute, so the first HTML
 // already holds them (nothing waits for the browser to ask the API). A price, stock or banner change in Admin shows within a
@@ -25,7 +25,7 @@ export default async function Home() {
   const rails = newest && featured ? splitRails(newest, featured) : undefined;
   return (
     <>
-      <JsonLd data={localBusinessJsonLd(WHATSAPP_NUMBER)} />
+      <JsonLd data={localBusinessJsonLd(await loadBusinessPhone())} />
       <HomePage initialHero={hero ?? undefined} initialRails={rails} />
     </>
   );

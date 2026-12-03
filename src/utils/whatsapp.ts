@@ -1,16 +1,11 @@
-import { normalizeLegacyWhatsAppNumber } from "@/lib/validation";
+import { getBusinessPhone } from "@/lib/businessPhone";
 
 // wa.me needs the number with its country code; a bare "9988854440" does not open the boutique's chat.
-const WHATSAPP_PHONE =
-  normalizeLegacyWhatsAppNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER) ?? "919988854440";
-
-/** The boutique's order WhatsApp number (digits with country code), the same one every "Order" button opens. */
-export const WHATSAPP_NUMBER = WHATSAPP_PHONE;
-
+// The number is the common business number from Admin Settings (see lib/businessPhone.ts), default +91 99888 54440.
 export const getWhatsAppUrl = (message?: string): string => {
   const text =
     message ?? "Hi, I want to order this design from Sara Royal Boutique";
-  return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${getBusinessPhone()}?text=${encodeURIComponent(text)}`;
 };
 
 const formatPriceValueForMessage = (price?: string): string => {

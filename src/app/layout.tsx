@@ -8,6 +8,8 @@ import { getThemeInitScript } from "@/lib/theme/themeInit";
 import Loader from "@/components/common/ui/loader/Loader";
 import ConditionalLayout from "@/components/common/layout/ConditionalLayout";
 import { publicSiteUrl } from "@/lib/siteUrl";
+import { loadBusinessPhone } from "@/lib/businessPhoneServer";
+import BusinessPhoneProvider from "@/components/common/BusinessPhoneProvider";
 import { DEFAULT_OG_IMAGE_PATH, OG_BASE } from "@/lib/seo";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -39,7 +41,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE_PATH] }, // title and description follow each page's own
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// The business number comes from Admin Settings (see loadBusinessPhone), so statically built pages are rebuilt at most once a minute
+// and an admin change reaches /contact, /classes, /gallery, … without a redeploy. A page's own shorter/longer value still wins.
+export const revalidate = 60;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The common business number from Admin Settings (cached a minute; default +91 99888 54440), shared with every link below.
+  const businessPhone = await loadBusinessPhone();
   return (
     <html
       lang="en"
@@ -58,10 +66,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         <ThemeProvider>
-          <Loader />
-          <ConditionalLayout>
-            {children}
-          </ConditionalLayout>
+          <BusinessPhoneProvider phone={businessPhone}>
+            <Loader />
+            <ConditionalLayout>
+              {children}
+            </ConditionalLayout>
+          </BusinessPhoneProvider>
         </ThemeProvider>
       </body>
     </html>

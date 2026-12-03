@@ -1,6 +1,7 @@
 import React from "react";
 import { Col, Container, Row } from "react-bootstrap";
 import { getWhatsAppUrl } from "@/utils/whatsapp";
+import { BUSINESS, addressLines, fullAddress } from "@/lib/business";
 import {
   BoutiqueWhatsAppIcon,
   BoutiqueInstagramIcon,
@@ -14,7 +15,8 @@ const GOOGLE_MAPS_PLACE =
   "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d4161.09140128659!2d76.61080278763056!3d30.749810709022263!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390ffb00268bbd85%3A0xef19aea968ca3f6f!2sSara%20Royal%20Boutique!5e1!3m2!1sen!2sus!4v1777976835317!5m2!1sen!2sus";
 const GOOGLE_REVIEW_URL = "https://g.page/r/CW8_ymiprhnvEBM/review";
 
-const CONTACT_ITEMS = [
+// A function, not a constant: the WhatsApp link reads the business number at render time (Admin Settings), not at import time.
+const contactItems = () => [
   {
     icon: <BoutiqueWhatsAppIcon width={24} height={24} />,
     label: "WhatsApp",
@@ -39,7 +41,7 @@ const CONTACT_ITEMS = [
   {
     icon: <BoutiqueLocationPinIcon width={24} height={24} />,
     label: "Location",
-    value: "Sara Royal Boutique, H 270, Mata Gujri Ave, Kharar, Punjab, India, 140301",
+    value: `${BUSINESS.name}, ${fullAddress()}`,
     href: "https://maps.google.com/?q=Sara+Royal+Boutique,+Mata+Gujri+Ave,+Kharar,+Punjab+140301,+India",
     external: true,
   },
@@ -77,20 +79,15 @@ const ContactPage: React.FC = () => {
                   <p className="contact_address_line">
                     <strong>Sara Royal Boutique</strong>
                   </p>
-                  <p className="contact_address_line">
-                    H 270, Mata Gujri Ave, near S.K.R.M Collage
-                  </p>
-                  <p className="contact_address_line">
-                    S.A, S Nagar, Kharar, Punjab 140301
-                  </p>
-                  <div className="contact_rating">
-                    <span className="rating_stars">★★★★★</span>
-                    <span className="rating_text">5.0</span>
-                  </div>
+                  {addressLines().map((line) => (
+                    <p className="contact_address_line" key={line}>
+                      {line}
+                    </p>
+                  ))}
                 </div>
 
                 <div className="contact_cards">
-                  {CONTACT_ITEMS.map((item) => (
+                  {contactItems().map((item) => (
                     <a
                       key={item.label}
                       href={item.href}
@@ -134,7 +131,7 @@ const ContactPage: React.FC = () => {
                     allowFullScreen
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
-                    title="Sara Royal Boutique — H 270, Mata Gujri Ave, Kharar, Punjab"
+                    title={`${BUSINESS.name} — ${fullAddress()}`}
                     className="contact_map_iframe"
                   />
                 </div>

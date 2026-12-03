@@ -318,9 +318,9 @@
   }
 
   .udyam_seal_text {
-    font-size: 0.52rem;
+    font-size: 0.75rem; // 12px (was 8.3px)
     font-weight: 900;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: #080c14;
     margin-top: 0.15rem;
@@ -393,7 +393,7 @@
 
   @media (max-width: 576px) {
     flex: none;
-    font-size: 0.68rem;
+    font-size: 0.75rem; // 12px (was 10.9px)
   }
 }
 

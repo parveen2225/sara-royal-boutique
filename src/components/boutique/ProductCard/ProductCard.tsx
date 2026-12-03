@@ -99,7 +99,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className = "" }) =>
 
       <div className="product_card_body">
         <Link href={`/product/${product.id}`} className="product_card_name_link">
-          <h5 className="product_card_name">{product.name}</h5>
+          <h3 className="product_card_name">{product.name}</h3>
         </Link>
         {product.price && (
           <div className="product_card_price_wrap">

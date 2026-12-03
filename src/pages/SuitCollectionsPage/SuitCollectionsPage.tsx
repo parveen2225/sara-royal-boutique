@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Col, Container, Row } from "react-bootstrap";
 import SuitCard from "@/components/shop/SuitCard";
 import { fetchSuitCategories, fetchSuits, suitQueryString, type PublicCategory, type SuitList } from "@/lib/shopApi";
+import type { CollectionsSeed } from "@/lib/publicCatalog";
 import "@/components/shop/shop.scss";
 
 const SORTS = [
@@ -15,8 +16,7 @@ const SORTS = [
 const PAGE_SIZE = 12;
 
 /** Unstitched suits only. Search, category, sort and page live in the URL so links and the back button work. */
-export default function SuitCollectionsPage() {
-  const router = useRouter();
+export default function SuitCollectionsPage({ initial }: { initial?: CollectionsSeed }) {
   const pathname = usePathname() ?? "/collections";
   const params = useSearchParams();
   const q = params?.get("q") ?? "";
@@ -24,8 +24,12 @@ export default function SuitCollectionsPage() {
   const sort = params?.get("sort") ?? "newest";
   const page = Math.max(1, Number(params?.get("page") ?? 1) || 1);
 
-  const [categories, setCategories] = useState<PublicCategory[]>([]);
-  const [result, setResult] = useState<{ key: string; data?: SuitList; error?: string }>({ key: "" });
+  // `initial` = the default view, already read on the server and drawn into the first HTML: the first render shows it, the first
+  // requests are skipped, and the browser's first render is identical to the server's (no mismatch, no layout shift).
+  const defaultKey = suitQueryString({ q: "", category: "", sort: "newest", page: 1, limit: PAGE_SIZE });
+  const [categories, setCategories] = useState<PublicCategory[]>(initial?.categories ?? []);
+  const [result, setResult] = useState<{ key: string; data?: SuitList; error?: string }>(initial ? { key: defaultKey, data: initial.list } : { key: "" });
+  const seeded = useRef<string | null>(initial ? defaultKey : null);
   const [search, setSearch] = useState(q);
   const lastQ = useRef(q);
 
@@ -39,18 +43,24 @@ export default function SuitCollectionsPage() {
       else p.set(k, String(v));
     }
     const qs = p.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    replaceUrl(qs ? `${pathname}?${qs}` : pathname);
   };
+  // The browser's own replaceState: Next keeps useSearchParams in sync, and the server page is not asked to render again for every
+  // keystroke or filter change (the data comes from the public API, as before).
+  const replaceUrl = (url: string) => window.history.replaceState(null, "", url);
 
   useEffect(() => {
+    if (initial) return; // categories came with the page
     let cancelled = false;
     fetchSuitCategories().then((c) => !cancelled && setCategories(c)).catch(() => {});
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `initial` only matters on the first render
   }, []);
 
   useEffect(() => {
+    if (seeded.current === key) { seeded.current = null; return; } // the server already drew this exact view
     let cancelled = false;
     fetchSuits({ q, category, sort, page, limit: PAGE_SIZE })
       .then((data) => !cancelled && setResult({ key, data }))
@@ -128,7 +138,7 @@ export default function SuitCollectionsPage() {
         ) : !error ? (
           <div className="shop_state">
             <p>{q || category ? "No suits match your search." : "New unstitched suits are coming soon."}</p>
-            {(q || category) && <button type="button" className="shop_btn" onClick={() => { setSearch(""); lastQ.current = ""; router.replace(pathname, { scroll: false }); }}>Clear filters</button>}
+            {(q || category) && <button type="button" className="shop_btn" onClick={() => { setSearch(""); lastQ.current = ""; replaceUrl(pathname); }}>Clear filters</button>}
           </div>
         ) : null}
       </Container>

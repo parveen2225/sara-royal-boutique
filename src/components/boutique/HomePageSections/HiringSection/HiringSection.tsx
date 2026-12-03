@@ -5,6 +5,9 @@ import { Container } from "react-bootstrap";
 import { BoutiqueWhatsAppIcon } from "@/assets/icons/svgIcon";
 import CommonButton from "@/components/common/ui/commonButton/CommonButton";
 import "./HiringSection.scss";
+import { addressLines, formatPhoneDisplay, telHref } from "@/lib/business";
+import { getBusinessPhone } from "@/lib/businessPhone";
+import { getWhatsAppUrl } from "@/utils/whatsapp";
 
 const roles = [
   { icon: "🧵", title: "Stitching", sub: "Ladies Suits" },
@@ -51,17 +54,17 @@ const HiringSection: React.FC = () => {
               <div className="hiring_contact_info">
                 <span className="hiring_contact_item">
                   <span className="hiring_contact_icon">📍</span>
-                  #270, Mata Gujri Avenue, Kharar, Punjab
+                  {addressLines().join(" ")}
                 </span>
-                <a href="tel:+919779379004" className="hiring_phone">
+                <a href={telHref(getBusinessPhone()) ?? undefined} className="hiring_phone">
                   <span className="hiring_contact_icon">📞</span>
-                  +91 97793-79004
+                  {formatPhoneDisplay(getBusinessPhone())}
                 </a>
               </div>
 
               <CommonButton
                 role="link"
-                to="https://wa.me/919779379004?text=Hello%2C%20I%20am%20interested%20in%20the%20job%20opening%20at%20Sara%20Royal%20Boutique."
+                to={getWhatsAppUrl("Hello, I am interested in the job opening at Sara Royal Boutique.")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="boutique_gold_btn"

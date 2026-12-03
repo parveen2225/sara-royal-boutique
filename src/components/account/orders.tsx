@@ -12,6 +12,7 @@ import { formatInrPaise } from "@/lib/money";
 import {
   ORDER_STATUS_HINTS, PAYMENT_OPTIONS_TEXT, SHIPPING_PENDING_TEXT, type CustomerOrderStatus,
 } from "@/lib/orderInquiryStatus";
+import { getWhatsAppUrl } from "@/utils/whatsapp";
 import "./orders.scss";
 
 export type OrderItem = { suitId: string; variantId: string | null; name: string; sku: string; suitSku: string; image: string; unitPricePaise: number; quantity: number; lineTotalPaise: number };
@@ -49,6 +50,7 @@ export function MyOrdersPanel() {
   const { authFetch } = useAuth();
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0); // "Try again" after an error
   useEffect(() => {
     let cancelled = false;
     authFetch("/api/customer/orders")
@@ -56,20 +58,30 @@ export function MyOrdersPanel() {
       .then((d) => { if (!cancelled) { setOrders(d.items); setError(""); } })
       .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load your orders."); });
     return () => { cancelled = true; };
-  }, [authFetch]);
+  }, [authFetch, attempt]);
 
   return (
     <section className="acct_panel acct_orders" aria-labelledby="acct-orders-title" id="my-orders">
       <header className="acct_panel_head">
         <span className="acct_panel_icon"><BagIcon size={20} /></span>
-        <div><h2 id="acct-orders-title">My Orders</h2><p>Orders you started with WhatsApp Checkout</p></div>
+        <div><h2 id="acct-orders-title">My Orders</h2><p>{orders && orders.length > 0 ? `${orders.length} ${orders.length === 1 ? "order" : "orders"} · tap one to see its status` : "Orders you started with WhatsApp Checkout"}</p></div>
       </header>
-      {error && <Notice tone="error"><p>{error}</p></Notice>}
-      {!orders && !error && <p className="acct_orders_loading">Loading your orders…</p>}
+      {error && (
+        <Notice tone="error">
+          <p>{error}</p>
+          <button type="button" className="acct_btn is_small" onClick={() => { setError(""); setOrders(null); setAttempt((n) => n + 1); }}>Try again</button>
+        </Notice>
+      )}
+      {!orders && !error && (
+        <ul className="acct_order_list acct_order_skeleton" aria-busy="true" aria-label="Loading your orders">
+          {[0, 1, 2].map((n) => <li key={n} aria-hidden="true"><span className="acct_skel_thumb" /><span className="acct_skel_lines"><i /><i /><i /></span></li>)}
+        </ul>
+      )}
       {orders && orders.length === 0 && (
         <div className="acct_orders_empty">
-          <p>You have no orders yet. When you check out on WhatsApp, your order appears here with its status.</p>
-          <Link href="/collections" className="acct_btn is_small">Browse unstitched suits</Link>
+          <span className="acct_orders_empty_icon" aria-hidden="true"><BagIcon size={26} /></span>
+          <p><strong>No orders yet.</strong> When you check out on WhatsApp, your order appears here with its status.</p>
+          <Link href="/collections" className="acct_btn is_solid is_small">Browse unstitched suits</Link>
         </div>
       )}
       {orders && orders.length > 0 && (
@@ -92,6 +104,7 @@ export function MyOrdersPanel() {
                   <span className="acct_order_side">
                     <strong>{formatInrPaise(o.totalPaise ?? o.subtotalPaise)}</strong>
                     <small>{o.totalPaise !== undefined ? "incl. shipping" : "Shipping pending"}</small>
+                    <span className="acct_order_view" aria-hidden="true">View details ›</span>
                   </span>
                 </Link>
               </li>
@@ -108,6 +121,7 @@ export function OrderDetailsView({ reference }: { reference: string }) {
   const { configured, loading, user, verified, authFetch } = useAuth();
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
+  const [attempt, setAttempt] = useState(0); // "Try again" after an error
 
   useEffect(() => {
     if (!user || !verified) return;
@@ -117,7 +131,7 @@ export function OrderDetailsView({ reference }: { reference: string }) {
       .then((o) => { if (!cancelled) { setOrder(o); setError(null); } })
       .catch((e) => { if (!cancelled) setError({ status: (e as { status?: number }).status, message: e instanceof Error ? e.message : "Could not load this order." }); });
     return () => { cancelled = true; };
-  }, [user, verified, authFetch, reference]);
+  }, [user, verified, authFetch, reference, attempt]);
 
   if (!configured) return <AccountPage><NotConfigured /></AccountPage>;
   if (loading) return <AccountPage><LoadingCard /></AccountPage>;
@@ -140,7 +154,10 @@ export function OrderDetailsView({ reference }: { reference: string }) {
         <div className="acct_locked">
           <h1 className="acct_title">{error.status === 404 ? "Order not found" : "Something went wrong"}</h1>
           <p className="acct_lead">{error.status === 404 ? "We could not find this order in your account." : error.message}</p>
-          <div className="acct_actions"><Link className="acct_btn is_block" href="/my-account#my-orders">Back to My Orders</Link></div>
+          <div className="acct_actions">
+            {error.status !== 404 && <button type="button" className="acct_btn is_solid is_block" onClick={() => { setError(null); setOrder(null); setAttempt((n) => n + 1); }}>Try again</button>}
+            <Link className="acct_btn is_block" href="/my-account#my-orders">Back to My Orders</Link>
+          </div>
         </div>
       </AccountPage>
     );
@@ -196,6 +213,9 @@ export function OrderDetailsView({ reference }: { reference: string }) {
             </dl>
             {o.totalPaise === undefined && <p className="acct_hint_text is_left">{SHIPPING_PENDING_TEXT} for your PIN code.</p>}
             <p className="acct_hint_text is_left">Payment: {PAYMENT_OPTIONS_TEXT}. Opening WhatsApp does not place or pay for an order; we confirm everything with you in the chat.</p>
+            <a className="acct_btn is_block acct_order_help" href={getWhatsAppUrl(`Hello Sara Royal Boutique, I have a question about my order ${o.reference}.`)} target="_blank" rel="noopener noreferrer">
+              Questions about this order? Message us on WhatsApp
+            </a>
             {o.courier && (
               <dl className="acct_rows">
                 <div><dt>Courier</dt><dd>{o.courier.name}{o.courier.trackingNumber ? ` · ${o.courier.trackingNumber}` : ""}</dd></div>

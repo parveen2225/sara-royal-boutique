@@ -141,7 +141,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   font-weight: 700;
   letter-spacing: 0.28em;
   text-transform: uppercase;
@@ -259,7 +259,7 @@
   height: 1.2rem;
   border-radius: 50%;
   background: rgba(8, 12, 20, 0.2);
-  font-size: 0.58rem;
+  font-size: var(--type-micro);
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
@@ -303,7 +303,7 @@
 }
 
   .active_filter_badge {
-  font-size: 0.6rem;
+  font-size: var(--type-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -329,7 +329,7 @@
   background: rgba(201, 168, 76, 0.12);
   border: 1px solid rgba(201, 168, 76, 0.25);
   color: var(--boutique-muted);
-  font-size: 0.65rem;
+  font-size: var(--type-micro);
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -375,6 +375,7 @@
   border-radius: 999px;
   padding: 0.62rem 2.5rem 0.62rem 1.2rem;
   font-size: 0.82rem;
+  @media (max-width: 767.98px) { font-size: 1rem; } // 16px on phones: no page zoom when the menu is tapped
   font-weight: 700;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -542,14 +543,14 @@
   gap: 0.45rem;
   margin-bottom: 0.9rem;
   color: var(--gold);
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 
   &::before {
     content: "✦";
-    font-size: 0.55rem;
+    font-size: var(--type-micro);
   }
 }
 

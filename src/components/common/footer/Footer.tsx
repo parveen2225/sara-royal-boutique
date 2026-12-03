@@ -1,8 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import { Container, Row, Col } from "react-bootstrap";
-import { WHATSAPP_NUMBER, getWhatsAppUrl } from "@/utils/whatsapp";
-import { BUSINESS, addressLines, formatPhoneDisplay } from "@/lib/business";
+import { getWhatsAppUrl } from "@/utils/whatsapp";
+import { getBusinessPhone } from "@/lib/businessPhone";
+import { BUSINESS, fullAddress, formatPhoneDisplay } from "@/lib/business";
 import { BoutiqueWhatsAppIcon, BoutiqueInstagramIcon, BoutiqueLocationPinIcon } from "@/assets/icons/svgIcon";
 import CommonButton from "@/components/common/ui/commonButton/CommonButton";
 import "./Footer.scss";
@@ -13,9 +14,11 @@ const FOOTER_LINKS = [
   { label: "Home", href: "/" },
   { label: "Collections", href: "/collections" },
   { label: "Stitching", href: "/stitching" },
+  { label: "Gallery", href: "/gallery" },
   { label: "Classes", href: "/classes" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
+  { label: "Shopping Bag", href: "/cart" },
 ];
 
 const INSTAGRAM_URL = "https://www.instagram.com/sararoyalboutique";
@@ -41,15 +44,15 @@ const Footer: React.FC<{ clipX?: boolean }> = ({ clipX = false }) => {
               <address className="footer_contact">
                 <a href={BUSINESS.mapsUrl} target="_blank" rel="noopener noreferrer" className="footer_contact_line">
                   <BoutiqueLocationPinIcon width={16} height={16} />
-                  <span>{addressLines().join(", ")}</span>
+                  <span>{fullAddress()}</span>
                 </a>
                 <p className="footer_contact_line">
                   <span>{BUSINESS.hours.map((h) => `${h.label} ${h.text}`).join(" · ")}</span>
                 </p>
-                {formatPhoneDisplay(WHATSAPP_NUMBER) && (
+                {formatPhoneDisplay(getBusinessPhone()) && (
                   <a href={getWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="footer_contact_line">
                     <BoutiqueWhatsAppIcon width={16} height={16} />
-                    <span>WhatsApp {formatPhoneDisplay(WHATSAPP_NUMBER)}</span>
+                    <span>WhatsApp {formatPhoneDisplay(getBusinessPhone())}</span>
                   </a>
                 )}
               </address>
@@ -101,7 +104,7 @@ const Footer: React.FC<{ clipX?: boolean }> = ({ clipX = false }) => {
                 className="footer_social_link google_review"
                 aria-label="Leave a Google Review"
               >
-                <span className="footer_google_star">⭐</span>
+                <span className="footer_google_star" aria-hidden="true">⭐</span>
                 <span>Google Review</span>
               </a>
             </div>

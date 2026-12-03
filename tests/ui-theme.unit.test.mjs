@@ -72,7 +72,7 @@ test("Cart redesign: all cart / WhatsApp / validation logic is still used; styli
 
 test("scope: restricted pages and shared files are byte-for-byte unchanged (git)", () => {
   const protectedPaths = [
-    "src/pages/CollectionsPage", "src/pages/AboutPage", "src/pages/SuitCollectionsPage", "src/app/collections", "src/app/about",
+    "src/pages/CollectionsPage", "src/pages/SuitCollectionsPage", "src/app/collections", "src/app/about", // About text/typography: see the Phase 4 test below
     // shop.scss is intentionally absent: it was re-nested with `&` on request, with a compiled stylesheet proven identical (same rules, order, specificity)
     "src/components/shop/SuitCard.tsx", "src/components/common/ui/commonButton",
     "src/lib/suitWhatsapp.ts", "src/lib/cartCore.ts", "src/lib/cartStore.ts", "src/lib/money.ts", "src/lib/shopApi.ts", "src/lib/useShop.ts",
@@ -89,7 +89,7 @@ test("scope: restricted pages and shared files are byte-for-byte unchanged (git)
     "src/app/admin/orders/new/page.tsx", "src/app/admin/orders/[id]/page.tsx", "src/app/admin/returns/new/page.tsx", "src/app/admin/returns/[id]/page.tsx",
     "src/components/shop/SuitCard.tsx", "src/lib/cartCore.ts", "src/lib/cartStore.ts", "src/lib/shopApi.ts", "src/lib/suitWhatsapp.ts",
     // Collections gallery (requested; Collections changes allowed for it): the page passes `gallery` to its cards
-    "src/pages/SuitCollectionsPage/SuitCollectionsPage.tsx",
+    "src/pages/SuitCollectionsPage/SuitCollectionsPage.tsx", "src/app/collections/page.tsx", // Phase 4 (approved): server-rendered default Collections view
     // Login before WhatsApp checkout + order history (requested): the cart re-check is shared with checkout (behaviour
     // unchanged, tested), the WhatsApp message carries the order reference, new customer / admin order APIs, the order
     // inquiry model, the on-demand checkout client and the dev-only Firebase Auth Emulator switch.
@@ -101,6 +101,9 @@ test("scope: restricted pages and shared files are byte-for-byte unchanged (git)
     // Phase 1 image performance / layout stability (requested; Collections changes allowed for it): the server page gets a
     // full-height placeholder so the footer cannot jump when the products arrive
     "src/app/collections/page.tsx",
+    // Phase 4 (requested): no text below 11px anywhere, ProductCard heading level h5 -> h3; the Stitching page (CollectionsPage) and
+    // ProductCard keep their design, only their smallest labels grow
+    "src/pages/CollectionsPage/CollectionsPage.scss",
   ];
   const changed = execFileSync("git", ["status", "--porcelain", "--", ...protectedPaths, ...allowed.map((f) => `:(exclude,literal)${f}`)], { cwd: root, encoding: "utf8" }).trim();
   assert.equal(changed, "", `protected files changed:\n${changed}`);
@@ -113,14 +116,19 @@ test("responsive fixes: hero labels readable in the light theme, scoped to their
     "src/pages/ServicesPage/ServicesPage.scss": /\.theme-light \.services_page \.services_page_hero \.section_label \{ color: var\(--boutique-gold-light\); \}/,
     "src/components/boutique/SeoLandingPage/SeoLandingPage.scss": /\.theme-light \.seo_landing_page \.seo_page_hero \.section_label \{ color: var\(--boutique-gold-light\); \}/,
     "src/pages/ContactPage/ContactPage.scss": /\.contact_page \{ overflow-x: clip; \}/,
-    "src/components/boutique/HomePageSections/CollectionsSection/CollectionsSection.scss": /@media \(max-width: 767px\) \{\s*\.section_collections \.product_card_category \{ font-size: 0\.65rem; \}/,
+    "src/components/boutique/HomePageSections/CollectionsSection/CollectionsSection.scss": /@media \(max-width: 767px\) \{\s*\.section_collections \.product_card_category \{ font-size: var\(--type-micro\); \}/,
   };
   for (const [f, re] of Object.entries(files)) assert.match(read(f), re, f);
   // the homepage-only class is not used by the restricted Collections code, and the shared ProductCard stylesheet is untouched
   const used = execFileSync("grep", ["-rl", "section_collections", "src", "--include=*.tsx"], { cwd: root, encoding: "utf8" }).trim().split("\n");
   assert.deepEqual(used, ["src/components/boutique/HomePageSections/CollectionsSection/CollectionsSection.tsx"]);
-  const changed = execFileSync("git", ["status", "--porcelain", "--", "src/components/boutique/ProductCard", "src/pages/CollectionsPage", "src/pages/AboutPage"], { cwd: root, encoding: "utf8" }).trim();
-  assert.equal(changed, "", "ProductCard.scss (shared with Collections) and the restricted pages stay untouched");
+  // Phase 4 (requested): ProductCard (smallest labels 11px, h3 title) and the Stitching page's smallest labels may change; About stays untouched
+  // About (approved): only the two Udyam labels grow to 12px. Its markup, content and registered record stay as they were.
+  const changed = execFileSync("git", ["status", "--porcelain", "--", "src/pages/AboutPage"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).map((l) => l.slice(3));
+  assert.ok(changed.every((f) => f === "src/pages/AboutPage/AboutPage.scss"), `About: only the stylesheet may change (${changed.join(", ")})`);
+  const aboutScss = fs.readFileSync(path.join(root, "src/pages/AboutPage/AboutPage.scss"), "utf8");
+  assert.match(aboutScss, /\.udyam_seal_text \{\s*font-size: 0\.75rem;/);
+  assert.match(aboutScss, /@media \(max-width: 576px\) \{\s*flex: none;\s*font-size: 0\.75rem;/);
   // tap targets of the auth text-buttons: padded to ~40px with a cancelling negative margin (layout unchanged)
   assert.match(read("src/components/account/account.scss"), /\.acct_inline \{\s*display: inline-block; padding: 0\.6rem 0\.4rem; margin: -0\.6rem -0\.4rem;/);
 });

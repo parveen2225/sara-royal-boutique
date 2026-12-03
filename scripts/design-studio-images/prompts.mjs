@@ -24,13 +24,15 @@ const chunks = (arr, max) => { const n = Math.ceil(arr.length / max); const size
 const batches = [];
 // 0 - calibration: six slots from different kinds, to confirm the prompts give the quality wanted before the full run
 batches.push({ id: "00-calibration", title: "Calibration batch (5 images)", slots: ["neck-designs/round-neck", "sleeves-designs/bell-sleeves", "pant-designs/palazzo", "bridal-designs/bridal-lehenga", "kurti-designs/a-line-kurti"].map(find).filter(Boolean) });
+const calibrationSlots = new Set(batches[0].slots.map((s) => s.slot));
 // category covers
 const covers = manifest.slots.filter((s) => s.kind === "category");
 chunks(covers, 7).forEach((c, i) => batches.push({ id: `01-covers-${i + 1}`, title: `Category covers ${i + 1}`, slots: c }));
 // styles
 let n = 2;
 for (const cat of Object.keys(CATEGORIES).filter((c) => !EXCLUDED_CATEGORIES.includes(c))) {
-  const styles = slotsOf(cat).filter((s) => s.kind === "style");
+  // styles already accepted in the calibration batch are not generated again
+  const styles = slotsOf(cat).filter((s) => s.kind === "style" && !calibrationSlots.has(s.slot));
   chunks(styles, 10).forEach((c, i, all) => batches.push({ id: `${String(n++).padStart(2, "0")}-${cat}${all.length > 1 ? `-${i + 1}` : ""}`, title: `${styles[0]?.categoryName ?? cat}${all.length > 1 ? ` (part ${i + 1} of ${all.length})` : ""}`, slots: c }));
 }
 

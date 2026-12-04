@@ -9,7 +9,7 @@ import fs from "node:fs"; import path from "node:path"; import sharp from "sharp
 
 const root = new URL("../../../design-studio-assets/", import.meta.url).pathname;
 const batch = process.argv[2]; const dry = process.argv.includes("--dry");
-if (!batch || batch.startsWith("--")) { console.error("Usage: intake.mjs <batch-id> [--dry] [--by-order]"); process.exit(1); }
+if (!batch || batch.startsWith("--")) { console.error("Usage: intake.mjs <batch-id> [--dry] [--by-order] [--skip slot,slot]"); process.exit(1); }
 const spec = JSON.parse(fs.readFileSync(path.join(root, "prompts", `${batch}.json`), "utf8"));
 const inbox = path.join(root, "inbox", batch); if (!fs.existsSync(inbox)) { console.error(`Missing ${inbox}`); process.exit(1); }
 const finalDir = path.join(root, "final"); const previewDir = path.join(root, "preview"); fs.mkdirSync(previewDir, { recursive: true });
@@ -71,7 +71,10 @@ for (const s of spec.slots) {
 }
 
 // write finals (only images with no blocking flag; soft flags still need a human look and are shown on the sheet)
-if (!dry) for (const r of results) if (r.ok && r.out) { const dest = path.join(finalDir, `${r.slot}.webp`); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, r.out); }
+// --skip <slot,slot>: images that failed visual review stay out of final/ (e.g. --skip neck-designs/pot-neck)
+const skipArg = process.argv.indexOf("--skip"); const skip = new Set(skipArg > -1 ? (process.argv[skipArg + 1] ?? "").split(",").filter(Boolean) : []);
+for (const r of results) if (skip.has(r.slot)) { r.skipped = true; r.flags.push("HELD: not accepted after visual review"); }
+if (!dry) for (const r of results) if (r.ok && r.out && !r.skipped) { const dest = path.join(finalDir, `${r.slot}.webp`); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, r.out); }
 
 // contact sheet: 5 columns, large labelled tiles so details can be judged
 const TW = 380, TH = 475, LB = 64, COLS = 5, rows = Math.ceil(spec.slots.length / COLS);

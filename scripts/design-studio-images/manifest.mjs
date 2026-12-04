@@ -22,5 +22,8 @@ for (const c of cats) {
 }
 const known = new Set(subs.map((s) => `${s.categorySlug}/${s.slug}`)); for (const [cs, c] of Object.entries(CATEGORIES)) if (!skip(cs)) for (const ss of Object.keys(c.styles).filter((x) => !EXCLUDED_STYLES.includes(`${cs}/${x}`))) if (!known.has(`${cs}/${ss}`)) problems.push(`brief for a style that does not exist: ${cs}/${ss}`);
 const summary = { excludedCategories: EXCLUDED_CATEGORIES, excludedStyles: EXCLUDED_STYLES, categories: cats.length, styles: subs.length, designs: designs.length, slots: slots.length, distinctCurrentImages: used.size, stylesSharingAnImage: slots.filter((s) => s.kind === "style" && s.sharedBy > 1).length, problems };
+// reassigned images (design-studio-assets/reassignments.json): note where a slot's image really came from
+const rp = out.replace(/[^/]+$/, "reassignments.json");
+if (fs.existsSync(rp)) for (const r of JSON.parse(fs.readFileSync(rp, "utf8")).reassignments) { const sl = slots.find((x) => x.slot === r.slot); if (sl) sl.imageSource = { reassignedFrom: r.fromSlot, batch: r.batch, reason: r.reason }; }
 fs.mkdirSync(out.replace(/\/[^/]+$/, ""), { recursive: true }); fs.writeFileSync(out, JSON.stringify({ generatedAt: new Date().toISOString(), source, summary, slots, designs: designs.map((d) => ({ id: d.id, title: d.title, categorySlug: d.categorySlug, subcategorySlug: d.subcategorySlug, trending: d.trending, featured: d.featured, newArrival: d.newArrival, bridalSpecial: d.bridalSpecial, thumbnailImage: d.thumbnailImage })) }, null, 1));
 console.log(JSON.stringify(summary, null, 1));

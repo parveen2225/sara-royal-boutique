@@ -25,20 +25,35 @@ const batches = [];
 // 0 - calibration: six slots from different kinds, to confirm the prompts give the quality wanted before the full run
 batches.push({ id: "00-calibration", title: "Calibration batch (5 images)", slots: ["neck-designs/round-neck", "sleeves-designs/bell-sleeves", "pant-designs/palazzo", "bridal-designs/bridal-lehenga", "kurti-designs/a-line-kurti"].map(find).filter(Boolean) });
 const calibrationSlots = new Set(batches[0].slots.map((s) => s.slot));
+// Images reassigned from another style (reassignments.json): they get their own intake batch and are not prompted again.
+const reassignPath = path.join(root, "reassignments.json");
+const reassignments = fs.existsSync(reassignPath) ? JSON.parse(fs.readFileSync(reassignPath, "utf8")).reassignments : [];
+const reassigned = new Set(reassignments.map((r) => r.slot));
 // category covers
 const covers = manifest.slots.filter((s) => s.kind === "category");
 chunks(covers, 7).forEach((c, i) => batches.push({ id: `01-covers-${i + 1}`, title: `Category covers ${i + 1}`, slots: c }));
+// reassigned images (intake only, no prompt)
+for (const [bid, rs] of Object.entries(reassignments.reduce((m, r) => ((m[r.batch] ??= []).push(r), m), {}))) {
+  batches.push({ id: bid, title: "Reassigned images (no prompt needed)", reassigned: rs, slots: rs.map((r) => ({ ...find(r.slot), file: r.file })) });
+}
 // styles
 let n = 2;
 for (const cat of Object.keys(CATEGORIES).filter((c) => !EXCLUDED_CATEGORIES.includes(c))) {
   // styles already accepted in the calibration batch are not generated again
   const styles = slotsOf(cat).filter((s) => s.kind === "style" && !calibrationSlots.has(s.slot));
-  chunks(styles, 10).forEach((c, i, all) => batches.push({ id: `${String(n++).padStart(2, "0")}-${cat}${all.length > 1 ? `-${i + 1}` : ""}`, title: `${styles[0]?.categoryName ?? cat}${all.length > 1 ? ` (part ${i + 1} of ${all.length})` : ""}`, slots: c }));
+  // chunks are cut BEFORE reassigned slots are removed, so batch numbers and the other styles in each batch stay stable
+  chunks(styles, 10).map((c) => c.filter((s) => !reassigned.has(s.slot))).forEach((c, i, all) => batches.push({ id: `${String(n++).padStart(2, "0")}-${cat}${all.length > 1 ? `-${i + 1}` : ""}`, title: `${styles[0]?.categoryName ?? cat}${all.length > 1 ? ` (part ${i + 1} of ${all.length})` : ""}`, slots: c }));
 }
 
 const fileOf = (s) => `${s.slot.replace("/_cover", "__cover").replace("/", "__")}.png`;
 const index = [];
 for (const b of batches) {
+  if (b.reassigned) { // no prompts: the image already exists; only the intake spec is written
+    fs.writeFileSync(path.join(out, `${b.id}.json`), JSON.stringify({ batch: b.id, title: b.title, slots: b.slots.map((s, i) => ({ n: i + 1, slot: s.slot, file: s.file, name: s.name, colour: null })) }, null, 1));
+    fs.writeFileSync(path.join(out, `${b.id}.md`), `# Batch ${b.id}: reassigned images\n\nNo prompts. These images were generated for another style and reassigned (see ../reassignments.json):\n\n${b.reassigned.map((r) => `- ${r.slot} <- ${r.fromSlot}: ${r.reason}`).join("\n")}\n`);
+    index.push({ batch: b.id, title: b.title, count: b.slots.length });
+    continue;
+  }
   const lines = [`# Batch ${b.id}: ${b.title}`, "", `${b.slots.length} images. Paste ONE prompt at a time into a ChatGPT chat, so each message produces ONE image. Download each image and save it with the file name shown. Do not edit, crop or add text.`, "", "If a result has text/logos, a green background, a visibly wrong garment, or looks like a cartoon, ask ChatGPT to regenerate that single image (see README for a one-line retry phrase).", ""];
   const meta = [];
   b.slots.forEach((s, i) => {

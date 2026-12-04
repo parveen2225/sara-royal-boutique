@@ -1,0 +1,319 @@
+@use "../../../assets/theme/_var.scss" as *;
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Home hero CONCEPTS (review only). Palette: midnight navy, champagne gold, warm ivory. Three compositions share a
+// type system and button language; layout, image treatment and mobile composition differ.
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+.boutique_page .hc {
+  --hc-navy: #050914;
+  --hc-navy-2: #0a1226;
+  --hc-gold: #c9a84c;
+  --hc-champagne: #ecd9a6;
+  --hc-ivory: #f6efe0;
+  --hc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  animation: none; // the global section fade-in would hide the largest paint
+  color: var(--hc-ivory);
+  background: var(--hc-navy);
+}
+
+// ── Shared type ─────────────────────────────────────────────────────────────────────────────────────────────
+.hc {
+  .hc_serif { font-family: var(--font-couture), "Cormorant Garamond", "Playfair Display", Georgia, serif; }
+
+  .hc_rule { display: block; width: 4.25rem; height: 1px; margin-bottom: 1.6rem; background: linear-gradient(90deg, var(--hc-gold), var(--hc-champagne)); transform-origin: left center; }
+
+  .hc_title {
+    margin: 0 0 1.5rem;
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+    color: inherit;
+    text-wrap: balance;
+
+    // each line sits in a clipped mask so it can slide up into place; the padding keeps descenders and italics from being clipped
+    .hc_mask { display: block; overflow: hidden; padding: 0.06em 0.12em 0.14em 0; margin-bottom: -0.1em; }
+    .hc_line { display: block; will-change: transform; }
+    em {
+      font-style: italic;
+      font-weight: 500;
+      padding-right: 0.06em;
+      background: linear-gradient(100deg, #f1dfae 0%, #cfae57 55%, #e9d49b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  .hc_sub { max-width: 28rem; margin: 0 0 2.4rem; font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem); line-height: 1.75; color: color-mix(in srgb, var(--hc-ivory) 80%, transparent); }
+
+  .hc_actions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+
+  // Buttons: square-cut, wide-tracked caps. Primary = champagne gold with a slow light sweep on hover; ghost = hairline that fills on hover.
+  .hc_btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 3.4rem;
+    padding: 0.95rem 2.1rem;
+    border-radius: 2px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.4s var(--hc-ease), box-shadow 0.4s var(--hc-ease), background-color 0.4s var(--hc-ease), border-color 0.4s var(--hc-ease), color 0.4s var(--hc-ease);
+
+    svg { transition: transform 0.4s var(--hc-ease); }
+    &:focus-visible { outline: 2px solid var(--hc-champagne); outline-offset: 3px; }
+
+    &_primary {
+      color: var(--hc-navy);
+      background: linear-gradient(120deg, #d7b95f 0%, #efdca6 100%);
+      box-shadow: 0 12px 34px rgba(201, 168, 76, 0.28);
+      &::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%); transform: translateX(-120%); transition: transform 0.9s var(--hc-ease); }
+      &:hover { color: var(--hc-navy); transform: translateY(-2px); box-shadow: 0 18px 42px rgba(201, 168, 76, 0.4); svg { transform: translateX(4px); } &::after { transform: translateX(120%); } }
+      > * { position: relative; z-index: 1; }
+    }
+
+    &_ghost {
+      color: var(--hc-ivory);
+      border: 1px solid color-mix(in srgb, var(--hc-champagne) 55%, transparent);
+      background: transparent;
+      &:hover { color: var(--hc-ivory); border-color: var(--hc-champagne); background: color-mix(in srgb, var(--hc-champagne) 12%, transparent); transform: translateY(-2px); }
+    }
+  }
+
+  // Scroll cue: hairline + travelling bead
+  .hc_scroll { position: absolute; z-index: 4; left: max(5%, calc((100% - 1320px) / 2)); bottom: 1.75rem; display: flex; align-items: center; gap: 0.9rem; }
+  .hc_scroll_line { position: relative; display: block; width: 3.5rem; height: 1px; background: color-mix(in srgb, var(--hc-champagne) 40%, transparent); overflow: hidden;
+    i { position: absolute; top: 0; left: 0; width: 1.1rem; height: 1px; background: var(--hc-champagne); animation: hcBead 2.4s var(--hc-ease) infinite; } }
+  .hc_scroll_text { font-size: 0.6875rem; letter-spacing: 0.3em; text-transform: uppercase; color: color-mix(in srgb, var(--hc-ivory) 65%, transparent); }
+}
+
+@keyframes hcBead { 0% { transform: translateX(-120%); } 100% { transform: translateX(340%); } }
+@media (prefers-reduced-motion: reduce) {
+  .hc .hc_scroll_line i { animation: none; width: 100%; opacity: 0.5; }
+  .hc .hc_btn, .hc .hc_btn svg, .hc .hc_btn::after { transition: none; }
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// CONCEPT 1 — Midnight Cinema
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
+.hc1 {
+  min-height: clamp(36rem, 92svh, 60rem);
+  display: flex;
+  align-items: center;
+
+  // the photograph's own colours, blurred, glow behind it so the page and picture share one atmosphere
+  .hc1_atmos { position: absolute; inset: -12%; z-index: -4; }
+  .hc1_atmos_img { object-fit: cover; filter: blur(46px) saturate(1.35) brightness(0.5); }
+
+  .hc1_photo { position: absolute; z-index: -3; top: 3.5rem; right: 0; bottom: 0; width: min(62vw, 68rem);
+    // the picture's own edges dissolve into the atmosphere: no visible rectangle
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 38%), linear-gradient(180deg, transparent 0%, #000 16%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 16%, #000 38%), linear-gradient(180deg, transparent 0%, #000 16%);
+    mask-composite: intersect; }
+  .hc1_photo_img { object-fit: cover; object-position: 42% 6%; filter: saturate(1.06) contrast(1.04) brightness(0.96); }
+
+  // grading: navy carries the left edge (text side), the top (under the header) and the foot; a faint gold bloom warms the embroidery
+  .hc1_grade {
+    position: absolute; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      linear-gradient(90deg, var(--hc-navy) 0%, rgba(5, 9, 20, 0.94) 27%, rgba(5, 9, 20, 0.62) 42%, rgba(5, 9, 20, 0.12) 62%, transparent 76%),
+      linear-gradient(180deg, rgba(5, 9, 20, 0.9) 0%, rgba(5, 9, 20, 0.2) 15%, transparent 28%),
+      linear-gradient(0deg, var(--hc-navy) 0%, rgba(5, 9, 20, 0.35) 14%, transparent 30%),
+      radial-gradient(60% 70% at 78% 42%, rgba(201, 168, 76, 0.1), transparent 70%);
+  }
+
+  .hc1_inner { width: min(1320px, 90%); margin: 0 auto; padding: 8rem 0 6rem; }
+  .hc1_copy { max-width: 38rem; }
+  .hc_title { font-size: clamp(3.25rem, 1rem + 5.6vw, 6.25rem); } // 52px -> 100px
+}
+
+@media (max-width: 991px) {
+  .hc1 .hc1_photo { width: 76vw; }
+  .hc1 .hc1_grade { background:
+    linear-gradient(90deg, var(--hc-navy) 0%, rgba(5, 9, 20, 0.9) 30%, rgba(5, 9, 20, 0.45) 52%, transparent 80%),
+    linear-gradient(180deg, rgba(5, 9, 20, 0.9) 0%, transparent 24%),
+    linear-gradient(0deg, var(--hc-navy) 0%, transparent 28%); }
+  .hc1 .hc_title { font-size: clamp(3rem, 1.2rem + 5vw, 4.5rem); }
+}
+
+// Phones: a dedicated vertical composition. The model fills the top (full width, head to knees), fades into navy, and the headline,
+// line and buttons sit in the lower third of the same screen.
+@media (max-width: 991px) {
+  .hc1 {
+    min-height: 100svh; align-items: flex-end;
+    .hc1_atmos { inset: -6%; }
+    .hc1_photo { top: 4.4rem; left: 0; width: 100%; height: 66svh; bottom: auto; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%); mask-image: linear-gradient(180deg, transparent 0%, #000 12%); -webkit-mask-composite: unset; mask-composite: unset; }
+    .hc1_photo_img { object-position: 38% 4%; }
+    .hc1_grade { background:
+      linear-gradient(180deg, rgba(5, 9, 20, 0.85) 0%, transparent 16%),
+      linear-gradient(0deg, var(--hc-navy) 0%, var(--hc-navy) 31%, rgba(5, 9, 20, 0.82) 42%, rgba(5, 9, 20, 0.3) 56%, transparent 70%); }
+    .hc1_inner { width: 90%; padding: 0 0 4.1rem; }
+    .hc1_copy { max-width: none; text-align: center; }
+    .hc_rule { margin: 0 auto 1rem; width: 3rem; transform-origin: center; }
+    .hc_title { font-size: clamp(2.6rem, 12.4vw, 3.75rem); margin-bottom: 0.9rem; }
+    .hc_sub { margin: 0 auto 1.4rem; font-size: 0.9375rem; line-height: 1.6; max-width: 23rem; text-wrap: balance; }
+    .hc_actions { flex-wrap: nowrap; gap: 0.6rem; }
+    .hc_btn { flex: 1 1 0; min-width: 0; padding: 0.85rem 0.5rem; min-height: 3rem; font-size: 0.6875rem; letter-spacing: 0.1em; white-space: normal; text-align: center; svg { display: none; } }
+    .hc_scroll { display: none; }
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// CONCEPT 2 — Ivory Maison (asymmetric, editorial; follows the light / dark theme)
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
+.hc2 {
+  --hc2-bg: #f4ecdc;
+  --hc2-ink: #0b1430;
+  --hc2-muted: #4a4a5c;
+  --hc2-gold-text: #7a5a10;
+  --hc2-line: rgba(122, 90, 16, 0.4);
+
+  background: var(--hc2-bg);
+  color: var(--hc2-ink);
+  min-height: clamp(36rem, 90svh, 58rem);
+  display: flex;
+  align-items: center;
+  padding-top: 5.4rem; // clears the fixed (solid) header
+
+  .hc2_glow { position: absolute; inset: 0; z-index: -3; background:
+    radial-gradient(46% 70% at 76% 52%, rgba(236, 217, 166, 0.55), transparent 72%),
+    linear-gradient(180deg, #f8f2e4 0%, var(--hc2-bg) 55%, #efe4cd 100%); }
+
+  // The wall is near-white: multiply makes it disappear into the ivory, so she stands on the page itself. A soft mask hides the photo's edges.
+  .hc2_photo { position: absolute; z-index: -2; top: 6.2rem; height: 122%; right: 2vw; width: min(44rem, 50vw);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 12%, #000 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 12%, #000 100%);
+    mask-composite: intersect; }
+  .hc2_photo_img { object-fit: cover; object-position: 50% 0%; mix-blend-mode: multiply; }
+
+  // small vertical caption on the left edge: a typographic gold detail that also names the two services
+  .hc2_side { position: absolute; z-index: 3; left: 1.6rem; top: 50%; margin: 0; display: flex; align-items: center; gap: 1rem;
+    writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg);
+    font-size: 0.6875rem; letter-spacing: 0.34em; text-transform: uppercase; color: var(--hc2-gold-text);
+    b { display: block; width: 1px; height: 2.5rem; background: var(--hc2-line); } }
+
+  .hc2_inner { width: min(1320px, 90%); margin: 0 auto; padding: 3rem 0 4.5rem; position: relative; z-index: 3; }
+  .hc2_copy { max-width: 46rem; }
+  .hc_rule { background: linear-gradient(90deg, #8b6914, #c9a84c); }
+  .hc_title { font-size: clamp(3.5rem, 0.6rem + 8vw, 8.75rem); color: var(--hc2-ink); line-height: 0.94; } // 56px -> 128px: overlaps into the image
+  .hc_title em { background: linear-gradient(100deg, #8b6914 0%, #b8922f 55%, #8b6914 100%); -webkit-background-clip: text; background-clip: text; }
+  .hc_sub { color: var(--hc2-muted); max-width: 26rem; }
+
+  .hc_btn_primary { color: #fff3d0; background: linear-gradient(120deg, #0b1430 0%, #1a2a5c 100%); box-shadow: 0 12px 30px rgba(11, 20, 48, 0.28); &:hover { color: #fff3d0; } &::after { background: linear-gradient(105deg, transparent 30%, rgba(236, 217, 166, 0.35) 50%, transparent 70%); } }
+  .hc_btn_ghost { color: var(--hc2-ink); border-color: var(--hc2-line); &:hover { color: var(--hc2-ink); border-color: var(--hc2-gold-text); background: rgba(139, 105, 20, 0.08); } }
+  .hc_btn:focus-visible { outline-color: var(--hc2-gold-text); }
+}
+
+// dark theme: the page is navy; the studio wall becomes a soft spotlight around her
+.theme-dark .hc2 {
+  --hc2-bg: #050914;
+  --hc2-ink: #f6efe0;
+  --hc2-muted: rgba(246, 239, 224, 0.78);
+  --hc2-gold-text: #d9bd6c;
+  --hc2-line: rgba(236, 217, 166, 0.45);
+  .hc2_glow { background: radial-gradient(46% 70% at 76% 52%, rgba(201, 168, 76, 0.16), transparent 72%), linear-gradient(180deg, #080d1b 0%, #050914 100%); }
+  // split-tone: the model stands on an ivory panel beside the navy type (the studio wall becomes the panel; hairline seam in gold)
+  .hc2_photo { top: 5.4rem; height: calc(100% - 5.4rem); right: 0; width: min(52rem, 48vw); background: #f4ecdc; border-left: 1px solid rgba(236, 217, 166, 0.55);
+    -webkit-mask-image: none; mask-image: none; -webkit-mask-composite: unset; mask-composite: unset; }
+  .hc2_photo_img { mix-blend-mode: multiply; filter: none; object-position: 50% 4%; }
+  .hc_rule { background: linear-gradient(90deg, #c9a84c, #ecd9a6); }
+  .hc_title em { background: linear-gradient(100deg, #f1dfae 0%, #cfae57 55%, #e9d49b 100%); -webkit-background-clip: text; background-clip: text; }
+  .hc_btn_primary { color: var(--hc-navy); background: linear-gradient(120deg, #d7b95f 0%, #efdca6 100%); box-shadow: 0 12px 34px rgba(201, 168, 76, 0.28); &:hover { color: var(--hc-navy); } &::after { background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%); } }
+}
+
+@media (max-width: 991px) {
+  .hc2 { .hc2_photo { width: 52vw; right: 2vw; } .hc2_side { display: none; } .hc_title { font-size: clamp(3.25rem, 1rem + 7vw, 5.5rem); } }
+}
+
+// Phones: headline and line first, then the model standing on the ivory with the buttons set into the foot of her plate,
+// so garment, headline and both buttons are visible together.
+@media (max-width: 991px) {
+  .hc2 {
+    min-height: 100svh; display: flex; flex-direction: column; align-items: center; padding: 5.6rem 5% 2.4rem; text-align: center;
+    .hc2_inner, .hc2_copy { display: contents; }
+    .hc_rule { order: 1; margin: 0 auto 1rem; width: 3rem; transform-origin: center; }
+    .hc_title { order: 2; font-size: clamp(2.75rem, 13vw, 3.9rem); margin-bottom: 0.8rem; }
+    .hc_sub { order: 3; margin: 0 auto 0.4rem; font-size: 0.9375rem; line-height: 1.55; max-width: 23rem; text-wrap: balance; }
+    .hc2_photo { order: 4; position: relative; z-index: 1; inset: auto; height: auto; width: min(100%, 22rem); aspect-ratio: 4 / 5.2; flex: 0 0 auto; }
+    .hc2_photo_img { object-position: 50% 0%; }
+    .hc_actions { order: 5; position: relative; z-index: 3; width: 100%; flex-wrap: nowrap; gap: 0.6rem; margin-top: -3.4rem; }
+    .hc_btn { flex: 1 1 0; min-width: 0; padding: 0.85rem 0.5rem; min-height: 3rem; font-size: 0.6875rem; letter-spacing: 0.1em; white-space: normal; text-align: center; svg { display: none; } }
+  }
+  .theme-dark .hc2 .hc2_photo { top: auto; right: auto; height: min(122vw, 62svh); width: 100vw; max-width: none; aspect-ratio: auto; margin-top: 1.2rem; background: #f4ecdc; border-left: 0; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 6%, #000 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 6%, #000 100%); }
+  .theme-dark .hc2 .hc_actions .hc_btn_primary { color: #fff3d0; background: linear-gradient(120deg, #0b1430 0%, #1a2a5c 100%); box-shadow: 0 10px 24px rgba(11, 20, 48, 0.4); }
+  .theme-dark .hc2 .hc_actions .hc_btn_ghost { color: #0b1430; border-color: rgba(11, 20, 48, 0.55); background: rgba(244, 236, 220, 0.7); }
+  .hc2 .hc2_photo { -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 70%, transparent 98%); mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 70%, transparent 98%); -webkit-mask-composite: unset; mask-composite: unset; }
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// CONCEPT 3 — Couture Lookbook
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
+.hc3 {
+  min-height: clamp(36rem, 92svh, 60rem);
+  display: flex;
+  background: radial-gradient(70% 90% at 20% 40%, #0d1731 0%, var(--hc-navy) 70%);
+
+  .hc3_inner {
+    position: relative; width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.9fr) minmax(0, 0.4fr);
+    grid-template-rows: 1fr;
+    padding-top: 5.4rem; // plates start below the header
+  }
+
+  .hc3_copy { align-self: center; padding: 3rem 2.5rem 5rem max(5%, calc((100vw - 1320px) / 2));
+    .hc_btn { padding-left: 1.5rem; padding-right: 1.5rem; letter-spacing: 0.12em; } }
+  .hc_title { font-size: clamp(3.25rem, 0.5rem + 6.2vw, 7rem); margin-bottom: 1.6rem; }
+  .hc_sub { max-width: 25rem; }
+
+  .hc3_model { position: relative; overflow: hidden; border-left: 1px solid rgba(236, 217, 166, 0.5); }
+  .hc3_model_img { object-fit: cover; object-position: 52% 10%; filter: saturate(1.04) contrast(1.06) brightness(0.9); }
+  .hc3_model::after { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+    linear-gradient(90deg, rgba(5, 9, 20, 0.55) 0%, transparent 22%),
+    linear-gradient(0deg, rgba(5, 9, 20, 0.7) 0%, transparent 28%),
+    rgba(10, 18, 38, 0.2); mix-blend-mode: normal; }
+
+  // the atelier plate is lower and shorter than the model plate: a deliberate step in the composition
+  .hc3_atelier { position: relative; overflow: hidden; margin-top: 26%; background: var(--hc-navy-2); border-left: 1px solid rgba(236, 217, 166, 0.5); border-top: 1px solid rgba(236, 217, 166, 0.5); }
+  .hc3_atelier_img { object-fit: cover; object-position: 66% 50%; filter: saturate(0.95) contrast(1.05) brightness(0.82); }
+  .hc3_atelier::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 9, 20, 0.55), transparent 40%), rgba(10, 18, 38, 0.25); }
+}
+
+@media (max-width: 991px) {
+  .hc3 .hc3_inner { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+  .hc3 .hc3_atelier { display: none; }
+  .hc3 .hc3_copy { padding-right: 1.5rem; }
+  .hc3 .hc_title { font-size: clamp(3rem, 1rem + 5.5vw, 4.5rem); }
+}
+
+// Phones: full-bleed model with the headline set into the foot of the same frame
+@media (max-width: 991px) {
+  .hc3 {
+    min-height: 100svh; display: block; background: var(--hc-navy);
+    .hc3_inner { display: block; min-height: 100svh; padding: 0; }
+    .hc3_model { position: absolute; inset: 4.4rem 0 auto 0; height: 68svh; }
+    .hc3_model_img { object-position: 50% 6%; }
+    .hc3_model::after { background: linear-gradient(180deg, rgba(5, 9, 20, 0.7) 0%, transparent 14%), linear-gradient(0deg, var(--hc-navy) 0%, rgba(5, 9, 20, 0.9) 12%, transparent 40%); }
+    .hc3_copy { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 5% 4rem; text-align: center; .hc_btn { padding-left: 0.5rem; padding-right: 0.5rem; letter-spacing: 0.1em; } }
+    .hc_rule { margin: 0 auto 0.9rem; width: 3rem; transform-origin: center; }
+    .hc_title { font-size: clamp(2.35rem, 10.4vw, 3.1rem); line-height: 1; margin-bottom: 0.8rem; }
+    .hc_sub { margin: 0 auto 1.3rem; font-size: 0.9375rem; line-height: 1.55; max-width: 23rem; text-wrap: balance; }
+    .hc_actions { flex-wrap: nowrap; gap: 0.6rem; }
+    .hc_btn { flex: 1 1 0; min-width: 0; padding: 0.85rem 0.5rem; min-height: 3rem; font-size: 0.6875rem; letter-spacing: 0.1em; white-space: normal; text-align: center; svg { display: none; } }
+    .hc_scroll { display: none; }
+  }
+}

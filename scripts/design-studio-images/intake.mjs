@@ -4,16 +4,21 @@
 // Local files only: nothing is uploaded, no database or API is touched.
 //   node scripts/design-studio-images/intake.mjs <batch-id>            e.g. 00-calibration
 //   node scripts/design-studio-images/intake.mjs <batch-id> --dry      validate and build the sheet, write no final files
+// Opt-in safety flags (used by import.mjs): --keep-existing never overwrites an accepted final/ image; --replace slot,slot lists the exceptions.
 // Optional per-image crop shift: inbox/<batch>/adjust.json  {"neck-designs__round-neck": -0.1}  (-1..1; negative = keep more of the top)
 import fs from "node:fs"; import path from "node:path"; import sharp from "sharp";
 
-const root = new URL("../../../design-studio-assets/", import.meta.url).pathname;
+// DS_ASSETS_ROOT lets tests/automation point at another assets tree; unset = the real ../design-studio-assets/ (unchanged behaviour).
+const root = process.env.DS_ASSETS_ROOT ? path.resolve(process.env.DS_ASSETS_ROOT) + "/" : new URL("../../../design-studio-assets/", import.meta.url).pathname;
 const batch = process.argv[2]; const dry = process.argv.includes("--dry");
 if (!batch || batch.startsWith("--")) { console.error("Usage: intake.mjs <batch-id> [--dry] [--by-order] [--skip slot,slot]"); process.exit(1); }
 const spec = JSON.parse(fs.readFileSync(path.join(root, "prompts", `${batch}.json`), "utf8"));
 const inbox = path.join(root, "inbox", batch); if (!fs.existsSync(inbox)) { console.error(`Missing ${inbox}`); process.exit(1); }
 const finalDir = path.join(root, "final"); const previewDir = path.join(root, "preview"); fs.mkdirSync(previewDir, { recursive: true });
 const adjust = fs.existsSync(path.join(inbox, "adjust.json")) ? JSON.parse(fs.readFileSync(path.join(inbox, "adjust.json"), "utf8")) : {};
+
+// --allow-duplicate slot,slot: a near-duplicate flag a person has reviewed and judged a false positive (becomes a NOTE, not a block).
+const adArg = process.argv.indexOf("--allow-duplicate"); const allowDup = new Set(adArg > -1 ? (process.argv[adArg + 1] ?? "").split(",").filter(Boolean) : []);
 
 const W = 1200, H = 1500, MAX_BYTES = 400 * 1024, EXT = /\.(png|jpe?g|webp)$/i;
 const files = fs.readdirSync(inbox).filter((f) => EXT.test(f));
@@ -41,13 +46,16 @@ for (const s of spec.slots) {
   const r = { n: s.n, slot: s.slot, name: s.name, file: byStem.get(stem.toLowerCase()) ?? null, flags: [], ok: false };
   results.push(r);
   if (!r.file) { r.flags.push("MISSING: file not found"); continue; }
-  const src = fs.readFileSync(path.join(inbox, r.file));
+  let src = fs.readFileSync(path.join(inbox, r.file));
+  // adjust.json value may also be {left,top,width,height,bias?}: use only that region of the source (e.g. one panel of a collage); the file itself is never altered
+  const adj = adjust[stem]; const region = adj && typeof adj === "object" ? adj : null; if (region) src = await sharp(src).extract({ left: region.left, top: region.top, width: region.width, height: region.height }).toBuffer();
+  const bias = region ? (region.bias ?? 0) : (adj ?? 0);
   const meta = await sharp(src).metadata(); r.source = `${meta.width}x${meta.height}`;
   if (!meta.width || meta.width < 800) { r.flags.push(`LOW-RES: ${meta.width}px wide (need >= 800)`); continue; }
   const ratio = meta.width / meta.height; if (ratio > 0.9) r.flags.push(`WRONG ORIENTATION: ${ratio.toFixed(2)} (need a tall portrait)`);
   // crop to 4:5 (height trimmed from top/bottom, shifted by the optional bias)
   let width = meta.width, height = meta.height, left = 0, top = 0;
-  if (width / height < 0.8) { height = Math.round(width * 1.25); const room = meta.height - height; top = Math.round(room / 2 + (adjust[stem] ?? 0) * room / 2); top = Math.max(0, Math.min(room, top)); }
+  if (width / height < 0.8) { height = Math.round(width * 1.25); const room = meta.height - height; top = Math.round(room / 2 + bias * room / 2); top = Math.max(0, Math.min(room, top)); }
   else if (width / height > 0.8) { width = Math.round(height * 0.8); left = Math.round((meta.width - width) / 2); }
   const cropped = await sharp(src).rotate().extract({ left, top, width, height }).resize(W, H, { fit: "fill" }).toBuffer();
   // checks on the cropped picture
@@ -64,8 +72,9 @@ for (const s of spec.slots) {
   r.kb = Math.round(out.length / 1024); if (out.length > MAX_BYTES) r.flags.push(`TOO BIG: ${r.kb} KB`);
   // duplicates
   const h = await dhash(out); r.hash = h;
-  for (const [k, kh] of known) if (k !== s.slot.replace("/", "/") && ham(h, kh) <= 8) r.flags.push(`DUPLICATE of ${k} (distance ${ham(h, kh)})`);
-  for (const o of results) if (o !== r && o.hash && ham(h, o.hash) <= 8) r.flags.push(`DUPLICATE of ${o.slot} in this batch (distance ${ham(h, o.hash)})`);
+  const dupFlag = (t) => r.flags.push(allowDup.has(s.slot) ? `NOTE: near-duplicate ${t} (reviewed, allowed)` : `DUPLICATE of ${t}`);
+  for (const [k, kh] of known) if (k !== s.slot.replace("/", "/") && ham(h, kh) <= 8) dupFlag(`${k} (distance ${ham(h, kh)})`);
+  for (const o of results) if (o !== r && o.hash && ham(h, o.hash) <= 8) dupFlag(`${o.slot} in this batch (distance ${ham(h, o.hash)})`);
   r.ok = !r.flags.some((f) => /^(MISSING|LOW-RES|WRONG|TOO BIG|DUPLICATE|GREEN)/.test(f));
   r.out = out; r.cropped = cropped;
 }
@@ -74,7 +83,13 @@ for (const s of spec.slots) {
 // --skip <slot,slot>: images that failed visual review stay out of final/ (e.g. --skip neck-designs/pot-neck)
 const skipArg = process.argv.indexOf("--skip"); const skip = new Set(skipArg > -1 ? (process.argv[skipArg + 1] ?? "").split(",").filter(Boolean) : []);
 for (const r of results) if (skip.has(r.slot)) { r.skipped = true; r.flags.push("HELD: not accepted after visual review"); }
-if (!dry) for (const r of results) if (r.ok && r.out && !r.skipped) { const dest = path.join(finalDir, `${r.slot}.webp`); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, r.out); }
+const keepExisting = process.argv.includes("--keep-existing");
+const repArg = process.argv.indexOf("--replace"); const replace = new Set(repArg > -1 ? (process.argv[repArg + 1] ?? "").split(",").filter(Boolean) : []);
+if (!dry) for (const r of results) if (r.ok && r.out && !r.skipped) {
+  const dest = path.join(finalDir, `${r.slot}.webp`);
+  if (keepExisting && fs.existsSync(dest) && !replace.has(r.slot)) { r.kept = true; continue; } // already accepted: left untouched
+  fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, r.out); r.written = true;
+}
 
 // contact sheet: 5 columns, large labelled tiles so details can be judged
 const TW = 380, TH = 475, LB = 64, COLS = 5, rows = Math.ceil(spec.slots.length / COLS);

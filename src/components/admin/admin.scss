@@ -183,7 +183,7 @@
   width: 260px;
   flex-shrink: 0;
   background: var(--bg-app);
-  color: #f0e6cc;
+  color: var(--ad-text, #f0e6cc);
   padding: 1.75rem 1.25rem;
   border-right: 1px solid var(--border-color);
   display: flex;
@@ -200,7 +200,7 @@
   align-items: center;
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(var(--ad-w), 0.1);
 }
 
 .admin_brand_logo {
@@ -221,7 +221,7 @@
   display: block;
   padding: 0.65rem 0.9rem;
   border-radius: 0.625rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(var(--ad-w), 0.72);
   font-weight: 500;
   font-size: 0.9375rem;
   transition: all 0.2s ease;
@@ -570,7 +570,7 @@
     min-height: 100%;
     height: auto;
     position: relative;
-    color: #f0e6cc;
+    color: var(--ad-text, #f0e6cc);
   }
 
   .admin_content {

@@ -7,12 +7,14 @@ import { Dropdown } from "react-bootstrap";
 import { useCurrentAdmin } from "@/lib/admin/useCurrentAdmin";
 import { breadcrumb } from "@/lib/admin/nav";
 import AdminIcon from "@/components/admin/ui/AdminIcon";
+import { useTheme } from "@/components/theme/ThemeProvider";
 
 type AdminNavbarProps = { onMenuOpen?: () => void; onLogout: () => void };
 
 export default function AdminNavbar({ onMenuOpen, onLogout }: AdminNavbarProps) {
   const pathname = usePathname();
   const { user } = useCurrentAdmin();
+  const { theme, toggleTheme } = useTheme();
   const trail = breadcrumb(pathname);
   const initial = (user?.name || user?.email || "A").trim().charAt(0).toUpperCase();
   const roleLabel = user ? (user.role === "owner" ? "Owner" : "Staff") : "";
@@ -34,6 +36,15 @@ export default function AdminNavbar({ onMenuOpen, onLogout }: AdminNavbarProps) 
       </div>
 
       <div className="ad_topbar_right">
+        <button
+          type="button"
+          className="ad_theme_btn"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+          title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+        >
+          <AdminIcon name={theme === "light" ? "moon" : "sun"} size={18} />
+        </button>
         {roleLabel && <span className={`ad_role_chip ${user?.role === "owner" ? "is_owner" : ""}`}>{roleLabel}</span>}
         <Dropdown align="end" className="ad_account">
           <Dropdown.Toggle as="button" type="button" className="ad_account_btn" id="admin-account-menu" aria-label="Account menu">

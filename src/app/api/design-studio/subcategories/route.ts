@@ -12,7 +12,7 @@ import {
 } from "@/lib/api/utils";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getFallbackDesignSubcategories } from "@/data/designStudioFallback";
-import { categorySlugOf, isHiddenDesignStyle } from "@/data/designStudioHidden";
+import { approvedOnlyMode, categorySlugOf, designMatchesStyle, isHiddenDesignStyle, isPubliclyShownImage } from "@/data/designStudioHidden";
 
 const parseSubcategoryBody = (body: Record<string, unknown>) => ({
   categoryId: String(body?.categoryId ?? "").trim(),
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 
   if (!isMongoConfigured()) {
     let fallback = getFallbackDesignSubcategories(categorySlug || undefined);
-    if (!listAll) fallback = fallback.filter((s) => s.isActive);
+    if (!listAll) fallback = fallback.filter((s) => s.isActive && isPubliclyShownImage(s.image));
     return jsonOk(fallback);
   }
 
@@ -57,19 +57,24 @@ export async function GET(req: NextRequest) {
       .sort({ displayOrder: 1, createdAt: -1 })
       .lean();
     // Styles the boutique does not offer (a hidden category, or a clearly hand-embroidery style) are never public (they stay in the database and in Admin).
-    const subcategories = listAll ? found : found.filter((s) => !isHiddenDesignStyle(categorySlugOf(s.categoryId), s.slug));
+    // Approved-only preview mode: styles without an approved picture stay in the database and in Admin but are not public yet.
+    const subcategories = listAll
+      ? found
+      : found.filter((s) => !isHiddenDesignStyle(categorySlugOf(s.categoryId), s.slug) && isPubliclyShownImage(s.image));
 
     const formatted = await Promise.all(
       subcategories.map(async (sub) => {
-        const designCount = await Design.countDocuments({
-          subcategoryId: sub._id,
-          ...(listAll ? {} : { activeStatus: true }),
-        });
+        const designFilter = { subcategoryId: sub._id, ...(listAll ? {} : { activeStatus: true }) };
+        // In the approved-only preview only designs that truly are this style are public (see the designs route), so count those.
+        const designCount =
+          !listAll && approvedOnlyMode()
+            ? (await Design.find(designFilter).select("title").lean()).filter((d) => designMatchesStyle(d.title, sub.name)).length
+            : await Design.countDocuments(designFilter);
         return formatDesignSubcategory(sub, { designCount });
       }),
     );
 
-    if (!listAll && formatted.length === 0 && categorySlug) {
+    if (!listAll && formatted.length === 0 && categorySlug && !approvedOnlyMode()) {
       return jsonOk(getFallbackDesignSubcategories(categorySlug).filter((s) => s.isActive));
     }
 
@@ -77,7 +82,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("[API /design-studio/subcategories GET]", error);
     let fallback = getFallbackDesignSubcategories(categorySlug || undefined);
-    if (!listAll) fallback = fallback.filter((s) => s.isActive);
+    if (!listAll) fallback = fallback.filter((s) => s.isActive && isPubliclyShownImage(s.image));
     return jsonOk(fallback);
   }
 }

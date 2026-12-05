@@ -1,4 +1,5 @@
 import CollectionsPage from "@/pages/CollectionsPage/CollectionsPage";
+import MeasurementsGuideSection from "@/components/boutique/HomePageSections/MeasurementsGuideSection/MeasurementsGuideSection";
 
 export const metadata = {
   title: "Stitching Designs — Sara Royal Boutique",
@@ -6,6 +7,12 @@ export const metadata = {
 };
 
 // The original "Collections" experience (stitching designs by service), kept intact and moved here.
+// "How to measure" now lives on this page instead of the Home page.
 export default function Stitching() {
-  return <CollectionsPage />;
+  return (
+    <>
+      <CollectionsPage />
+      <MeasurementsGuideSection />
+    </>
+  );
 }

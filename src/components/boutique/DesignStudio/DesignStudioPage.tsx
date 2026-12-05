@@ -179,7 +179,9 @@ const DesignStudioPage: React.FC = () => {
                         <span className="ds_category_card_overlay">
                           <span className="ds_category_card_name">{cat.name}</span>
                           <span className="ds_category_card_count">
-                            {cat.subcategoryCount ?? 0} {(cat.subcategoryCount ?? 0) === 1 ? "style" : "styles"}
+                            {(cat.subcategoryCount ?? 0) === 0
+                              ? "Coming soon"
+                              : `${cat.subcategoryCount} ${cat.subcategoryCount === 1 ? "style" : "styles"}`}
                           </span>
                         </span>
                       </div>

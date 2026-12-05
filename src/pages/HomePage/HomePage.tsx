@@ -13,7 +13,6 @@ import DesignStudioSection from "@/components/boutique/HomePageSections/DesignSt
 import HiringSection from "@/components/boutique/HomePageSections/HiringSection/HiringSection";
 import CtaBannerSection from "@/components/boutique/HomePageSections/CtaBannerSection/CtaBannerSection";
 import OrderingProcessSection from "@/components/boutique/HomePageSections/OrderingProcessSection/OrderingProcessSection";
-import MeasurementsGuideSection from "@/components/boutique/HomePageSections/MeasurementsGuideSection/MeasurementsGuideSection";
 import dynamic from "next/dynamic";
 import HomeSuitRails from "@/components/shop/HomeSuitRails";
 import TrustSection from "@/components/trust/TrustSection";
@@ -58,7 +57,6 @@ const HomePage: React.FC<HomePageProps> = ({ initialHero, initialRails }) => {
       <DeferUntilVisible phoneHeight={3240} desktopHeight={2240} warm={warmPublicServices}><ServicesSection /></DeferUntilVisible>
       <DeferUntilVisible phoneHeight={710} desktopHeight={910}><ReelsSection /></DeferUntilVisible>
       <OrderingProcessSection />
-      <MeasurementsGuideSection />
       <AboutSection />
       <DeferUntilVisible phoneHeight={650} desktopHeight={870}><TestimonialsSection /></DeferUntilVisible>
       {/* <DesignStudioSection /> */}

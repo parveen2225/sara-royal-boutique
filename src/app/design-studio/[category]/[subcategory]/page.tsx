@@ -5,6 +5,7 @@ import {
   getFallbackCategoryBySlug,
   getFallbackSubcategoryBySlug,
 } from "@/data/designStudioFallback";
+import { isStylePubliclyVisible } from "@/lib/designStudioVisibility";
 import type { DesignCategory, DesignSubcategory } from "@/lib/admin/types";
 
 type PageProps = {
@@ -93,6 +94,7 @@ export default async function DesignSubcategoryRoute({ params }: PageProps) {
 
   const subcategory = resolveSubcategory(catSlug, subSlug, category);
   if (!subcategory) notFound();
+  if (!(await isStylePubliclyVisible(catSlug, subSlug))) notFound(); // approved-only preview: pending styles are not public yet
 
   return <DesignSubcategoryPage category={category} subcategory={subcategory} />;
 }

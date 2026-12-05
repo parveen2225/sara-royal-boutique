@@ -96,7 +96,7 @@ const DesignCategoryPage: React.FC<Props> = ({ category: fromPage }) => {
               ))}
             </div>
           ) : subcategories.length === 0 ? (
-            <p className="ds_empty">No styles available yet.</p>
+            <p className="ds_empty">New styles for this category are on the way. Please check back soon.</p>
           ) : (
             <Row className="g-3">
               {subcategories.map((sub, i) => (

@@ -44,3 +44,43 @@ export const PUBLIC_DESIGN_STUDIO_CATALOG = DESIGN_STUDIO_CATALOG.filter((c) => 
   description: publicCategoryDescription(c.slug, c.description),
   subcategories: c.subcategories.filter((s) => !isHiddenDesignStyle(c.slug, s.slug)),
 }));
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// "Approved images only" preview mode (LOCAL by default).
+//
+// While the catalogue photos are still being produced, a style that has no approved picture would show an old seed/live-model photo.
+// In this mode the PUBLIC API only returns styles whose image is an approved Design Studio picture; the database rows are never changed
+// and Admin (`?all=true`) still lists everything. As soon as another image is approved and assigned (scripts/design-studio-images/apply.mjs),
+// that style appears by itself.
+//
+//   on  : DESIGN_STUDIO_APPROVED_ONLY=1, or automatically on the isolated local backend (DEV_DB_LOCAL_ONLY=1)
+//   off : DESIGN_STUDIO_APPROVED_ONLY=0 (and always off in production, where neither variable is set)
+//   approved pictures: addresses starting with /images/design-studio/ (local static copies), plus any prefixes listed in
+//                      DESIGN_STUDIO_APPROVED_IMAGE_PREFIXES (comma separated, e.g. the Cloudinary folder used for the approved set).
+// ---------------------------------------------------------------------------------------------------------------------------------
+export const APPROVED_IMAGE_PREFIXES: readonly string[] = ["/images/design-studio/"];
+
+export const approvedOnlyMode = (): boolean => {
+  const explicit = process.env.DESIGN_STUDIO_APPROVED_ONLY;
+  if (explicit === "1") return true;
+  if (explicit === "0") return false;
+  return process.env.DEV_DB_LOCAL_ONLY === "1";
+};
+
+export const isApprovedImage = (url: unknown): boolean => {
+  if (typeof url !== "string" || !url) return false;
+  const extra = (process.env.DESIGN_STUDIO_APPROVED_IMAGE_PREFIXES ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  return [...APPROVED_IMAGE_PREFIXES, ...extra].some((p) => url.startsWith(p));
+};
+
+/** Public visibility of a category cover / style picture: always true outside the approved-only preview mode. */
+export const isPubliclyShownImage = (url: unknown): boolean => !approvedOnlyMode() || isApprovedImage(url);
+
+const designStyleName = (title: unknown): string => String(title ?? "").split(/\s[—–-]\s/)[0].trim().toLowerCase();
+
+/**
+ * A design card may use its style's approved picture only when the design really IS that style ("Round Neck — Neck Designs" in the
+ * Round Neck style). Anything else is not given a borrowed picture.
+ */
+export const designMatchesStyle = (designTitle: unknown, styleName: unknown): boolean =>
+  typeof styleName === "string" && styleName.trim() !== "" && designStyleName(designTitle) === styleName.trim().toLowerCase();

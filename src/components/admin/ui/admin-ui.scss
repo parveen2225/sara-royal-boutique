@@ -9,8 +9,8 @@
   --ad-surface: #12151c;
   --ad-surface-2: #181c25;
   --ad-surface-3: #1f2430;
-  --ad-border: rgba(255, 255, 255, 0.07);
-  --ad-border-strong: rgba(255, 255, 255, 0.13);
+  --ad-border: rgba(var(--ad-w), 0.07);
+  --ad-border-strong: rgba(var(--ad-w), 0.13);
   --ad-text: #ecebe6;
   --ad-muted: #a2a3ab;
   --ad-faint: #74767f;
@@ -21,9 +21,16 @@
   --ad-amber: #e8b765;
   --ad-red: #f08a84;
   --ad-blue: #86b8e6;
+  // helpers so the same rules work in both themes: --ad-w = the colour of "tint" overlays (white on dark, ink on light)
+  --ad-w: 255, 255, 255;
+  --ad-bg-rgb: 11, 13, 18;
+  --ad-strong: #fff;
+  --ad-red-text: #ffb9b4;
+  --ad-green-text: #a6e6c8;
+  --ad-amber-text: #f1d49c;
   --ad-radius: 14px;
   --ad-radius-sm: 10px;
-  --ad-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.28);
+  --ad-shadow: 0 1px 0 rgba(var(--ad-w), 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.28);
   color-scheme: dark;
 }
 @mixin in-admin {
@@ -53,8 +60,47 @@
   --input-text: var(--ad-text);
   --table-heading: var(--ad-muted);
   --table-row-text: var(--ad-text);
-  --table-row-hover: rgba(255, 255, 255, 0.03);
-  --table-placeholder: rgba(255, 255, 255, 0.07);
+  --table-row-hover: rgba(var(--ad-w), 0.03);
+  --table-placeholder: rgba(var(--ad-w), 0.07);
+}
+
+// ───────────────────────── light theme ─────────────────────────
+// Follows the site-wide theme (ThemeProvider puts theme-light / theme-dark on <html>); there is no second theme system.
+// Dark stays the default and is untouched. The portalled modals and the mobile drawer sit outside .admin_root, so they are listed too.
+@mixin tokens-light {
+  --ad-bg: #f4f2ec;
+  --ad-side: #fbfaf6;
+  --ad-surface: #ffffff;
+  --ad-surface-2: #f7f5ef;
+  --ad-surface-3: #ece9e0;
+  --ad-w: 20, 24, 36;
+  --ad-bg-rgb: 244, 242, 236;
+  --ad-border: rgba(20, 24, 36, 0.1);
+  --ad-border-strong: rgba(20, 24, 36, 0.2);
+  --ad-text: #1c1b17;
+  --ad-strong: #0d0c09;
+  --ad-muted: #57564e;
+  --ad-faint: #6b6a60;
+  --ad-gold: #8a6a14;
+  --ad-gold-bright: #6b500b;
+  --ad-gold-soft: rgba(176, 138, 34, 0.14);
+  --ad-green: #146c43;
+  --ad-amber: #8f5a00;
+  --ad-red: #b02a22;
+  --ad-blue: #1b5a94;
+  --ad-red-text: #8f1f19;
+  --ad-green-text: #0f5c38;
+  --ad-amber-text: #7a4d00;
+  --ad-shadow: 0 1px 2px rgba(20, 24, 36, 0.06), 0 8px 24px rgba(20, 24, 36, 0.08);
+  --primaryclr: #8a6a14;
+  --shadow: rgba(20, 24, 36, 0.14);
+  --table-heading: var(--ad-muted);
+  color-scheme: light;
+}
+.theme-light .admin_theme_dark,
+.theme-light .commonModal.modal[class*="admin_"],
+.theme-light .ad_drawer {
+  @include tokens-light;
 }
 
 // ───────────────────────── shell ─────────────────────────
@@ -86,7 +132,7 @@
 .ad_sidebar {
   width: 268px; padding: 14px 12px 20px; background: var(--ad-side); border-right: 1px solid var(--ad-border);
   height: 100vh; position: sticky; top: 0; overflow-y: auto; overflow-x: hidden; gap: 0; transition: width 0.18s ease;
-  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-width: thin; scrollbar-color: rgba(var(--ad-w), 0.14) transparent;
 
   .ad_side_head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 16px; margin-bottom: 4px; border-bottom: 1px solid var(--ad-border); }
   .admin_brand { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -103,9 +149,9 @@
     transform: none; transition: background 0.15s ease, color 0.15s ease; cursor: pointer;
     .ad_icon { flex-shrink: 0; opacity: 0.85; }
     .ad_nav_label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    &:hover { background: rgba(255, 255, 255, 0.05); color: var(--ad-text); transform: none; }
+    &:hover { background: rgba(var(--ad-w), 0.05); color: var(--ad-text); transform: none; }
     &.is_active {
-      background: var(--ad-gold-soft); color: #fff; font-weight: 600; transform: none;
+      background: var(--ad-gold-soft); color: var(--ad-strong); font-weight: 600; transform: none;
       &::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ad-gold); }
       .ad_icon { color: var(--ad-gold-bright); opacity: 1; }
     }
@@ -131,11 +177,17 @@
 // Header
 .admin_root .ad_topbar {
   position: sticky; top: 0; z-index: 100; height: 64px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  background: rgba(11, 13, 18, 0.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--ad-border);
+  background: rgba(var(--ad-bg-rgb), 0.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--ad-border);
 
   .ad_topbar_left { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .ad_topbar_brand { display: none; align-items: center; }
   .ad_topbar_right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .ad_theme_btn {
+    display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
+    color: var(--ad-muted); background: var(--ad-surface); border: 1px solid var(--ad-border-strong); transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    &:hover { color: var(--ad-text); background: var(--ad-surface-3); }
+    &:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+  }
   .admin_menu_toggle { display: inline-flex; width: 38px; height: 38px; }
   @media (min-width: 992px) { .admin_menu_toggle { display: none !important; } }
 }
@@ -184,16 +236,16 @@
   &:disabled, &.disabled, &[aria-disabled="true"] { opacity: 0.45 !important; cursor: not-allowed !important; pointer-events: none; }
 }
 .admin_primary_btn {
-  background: linear-gradient(180deg, #d6b95a, #b9973a) !important; color: #16120a !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; font-weight: 650 !important;
+  background: linear-gradient(180deg, #d6b95a, #b9973a) !important; color: #16120a !important; border: 1px solid rgba(var(--ad-w), 0.12) !important; font-weight: 650 !important;
   &:hover, &:focus { background: linear-gradient(180deg, #e0c668, #c4a243) !important; box-shadow: 0 6px 18px rgba(201, 168, 76, 0.22) !important; transform: none !important; }
 }
 .admin_outline_btn {
   background: var(--ad-surface-2) !important; color: var(--ad-text) !important; border: 1px solid var(--ad-border-strong) !important; font-weight: 550 !important;
-  &:hover { background: var(--ad-surface-3) !important; border-color: rgba(255, 255, 255, 0.24) !important; color: #fff !important; }
+  &:hover { background: var(--ad-surface-3) !important; border-color: rgba(var(--ad-w), 0.24) !important; color: var(--ad-strong) !important; }
 }
 .admin_danger_btn {
   background: rgba(240, 138, 132, 0.1) !important; color: var(--ad-red) !important; border: 1px solid rgba(240, 138, 132, 0.28) !important; font-weight: 550 !important;
-  &:hover { background: rgba(240, 138, 132, 0.2) !important; border-color: rgba(240, 138, 132, 0.5) !important; color: #ffb3ae !important; }
+  &:hover { background: rgba(240, 138, 132, 0.2) !important; border-color: rgba(240, 138, 132, 0.5) !important; color: var(--ad-red-text) !important; }
 }
 .admin_sm_btn { min-height: 32px !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 8px !important; min-width: 0 !important; }
 .admin_root .ad_icon_btn, .ad_icon_btn {
@@ -208,7 +260,7 @@
 .ad_menu.dropdown-menu {
   background: var(--ad-surface-3); border: 1px solid var(--ad-border-strong); border-radius: 12px; padding: 6px; min-width: 200px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); z-index: 1060; color: var(--ad-text);
   .dropdown-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; color: var(--ad-text); font-size: 14px; background: transparent; width: 100%; text-align: left; border: 0;
-    &:hover, &:focus { background: rgba(255, 255, 255, 0.07); color: #fff; }
+    &:hover, &:focus { background: rgba(var(--ad-w), 0.07); color: var(--ad-strong); }
     &.is_danger { color: var(--ad-red); &:hover { background: rgba(240, 138, 132, 0.12); } }
     .ad_icon { color: var(--ad-muted); }
   }
@@ -233,7 +285,7 @@
     height: 42px; border-radius: var(--ad-radius-sm); background-color: var(--ad-surface-2); border: 1px solid var(--ad-border-strong); color: var(--ad-text); font-size: 14px; padding: 0 14px; box-shadow: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     &::placeholder { color: var(--ad-faint); font-size: 14px; opacity: 1; }
-    &:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.22); }
+    &:hover:not(:disabled) { border-color: rgba(var(--ad-w), 0.22); }
     &:focus { background-color: var(--ad-surface-2); color: var(--ad-text); border-color: rgba(201, 168, 76, 0.65); box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.16); }
     &:disabled { opacity: 0.5; }
     &.is-invalid { border-color: var(--ad-red); }
@@ -245,7 +297,7 @@ textarea.form-control { @include in-admin { height: auto; padding: 10px 14px; li
     appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2a3ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
-    option { background-color: #181c25; color: #ecebe6; }
+    option { background-color: var(--ad-surface-2); color: var(--ad-text); }
   }
 }
 input[type="date"].form-control {
@@ -253,7 +305,7 @@ input[type="date"].form-control {
 }
 .form-label {
   @include in-admin {
-    background: none; -webkit-text-fill-color: currentColor; color: #d6d5cf; font-size: 13px; font-weight: 550; margin-bottom: 6px; display: inline-block;
+    background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--ad-text); font-size: 13px; font-weight: 550; margin-bottom: 6px; display: inline-block;
   }
 }
 .form-check-input {
@@ -272,8 +324,8 @@ input[type="date"].form-control {
   .admin_error_banner, .admin_success_banner {
     display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: var(--ad-radius-sm); font-size: 14px; line-height: 1.5; margin-bottom: 16px; border: 1px solid;
   }
-  .admin_error_banner { background: rgba(240, 138, 132, 0.09); border-color: rgba(240, 138, 132, 0.3); color: #ffb9b4; }
-  .admin_success_banner { background: rgba(111, 209, 164, 0.09); border-color: rgba(111, 209, 164, 0.28); color: #a6e6c8; }
+  .admin_error_banner { background: rgba(240, 138, 132, 0.09); border-color: rgba(240, 138, 132, 0.3); color: var(--ad-red-text); }
+  .admin_success_banner { background: rgba(111, 209, 164, 0.09); border-color: rgba(111, 209, 164, 0.28); color: var(--ad-green-text); }
   .admin_price_badge { font-weight: 650; color: var(--ad-text); font-variant-numeric: tabular-nums; }
   .admin_old_price { color: var(--ad-faint); margin-right: 6px; }
   .admin_kv { display: grid; grid-template-columns: minmax(96px, 9.5rem) 1fr; gap: 9px 18px; font-size: 14px; margin: 0; dt { color: var(--ad-muted); font-weight: 500; } dd { margin: 0; word-break: break-word; } }
@@ -287,7 +339,7 @@ input[type="date"].form-control {
 // ───────────────────────── status pills ─────────────────────────
 .admin_root .admin_pill, .admin_root .admin_status_badge {
   display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.55; text-transform: lowercase; white-space: nowrap; vertical-align: middle;
-  color: #b9bbc3; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ad-muted); background: rgba(var(--ad-w), 0.06); border: 1px solid rgba(var(--ad-w), 0.12);
   &::first-letter { text-transform: uppercase; }
   &::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; opacity: 0.85; vertical-align: middle; position: relative; top: -1px; }
   &.published, &.in_stock, &.delivered, &.paid, &.completed, &.approved, &.resellable, &.active { color: var(--ad-green); background: rgba(111, 209, 164, 0.1); border-color: rgba(111, 209, 164, 0.28); }
@@ -296,7 +348,7 @@ input[type="date"].form-control {
   &.confirmed, &.packed, &.processing { color: var(--ad-blue); background: rgba(134, 184, 230, 0.1); border-color: rgba(134, 184, 230, 0.3); }
   &.featured { color: var(--ad-gold-bright); background: var(--ad-gold-soft); border-color: rgba(201, 168, 76, 0.32); &::before { display: none; } }
   &.cod, &.upi { background: transparent; color: var(--ad-muted); &::before { display: none; } letter-spacing: 0.04em; text-transform: uppercase; font-size: 10.5px; &::first-letter { text-transform: uppercase; } }
-  &.draft, &.pending, &.requested { color: #b9bbc3; }
+  &.draft, &.pending, &.requested { color: var(--ad-muted); }
 }
 
 // ───────────────────────── tables ─────────────────────────
@@ -308,7 +360,7 @@ input[type="date"].form-control {
     font-size: 11.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ad-muted); background: var(--ad-surface-2); padding: 12px 16px;
     border-bottom: 1px solid var(--ad-border); white-space: nowrap;
   }
-  .table tbody tr { cursor: default; transition: background 0.12s ease; &:hover { background: rgba(255, 255, 255, 0.028); } }
+  .table tbody tr { cursor: default; transition: background 0.12s ease; &:hover { background: rgba(var(--ad-w), 0.028); } }
   .table tbody tr td { padding: 14px 16px; font-size: 14px; line-height: 1.45; color: var(--ad-text); border-bottom: 1px solid var(--ad-border); vertical-align: middle; white-space: nowrap; }
   .table {
     tbody {
@@ -347,7 +399,7 @@ input[type="date"].form-control {
     li { margin: 0 !important; }
     li .page-link { min-width: 34px; width: auto; height: 34px; padding: 0 8px; border-radius: 8px; color: var(--ad-muted) !important; font-size: 13.5px; background: transparent; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0;
       &:hover { background: var(--ad-surface-3); color: var(--ad-text) !important; } }
-    li.active .page-link { background: var(--ad-gold-soft) !important; color: #fff !important; border-color: rgba(201, 168, 76, 0.4) !important; font-weight: 650; }
+    li.active .page-link { background: var(--ad-gold-soft) !important; color: var(--ad-strong) !important; border-color: rgba(201, 168, 76, 0.4) !important; font-weight: 650; }
     li.disabled .page-link { opacity: 0.4; }
     svg path { stroke: currentColor; }
   }
@@ -365,7 +417,7 @@ input[type="date"].form-control {
 // ───────────────────────── KPI cards / dashboard ─────────────────────────
 .admin_root {
   .ad_segmented { display: inline-flex; padding: 3px; gap: 2px; background: var(--ad-surface); border: 1px solid var(--ad-border); border-radius: 12px; flex-wrap: wrap;
-    button { height: 34px; padding: 0 14px; border-radius: 9px; border: 0; background: transparent; color: var(--ad-muted); font-size: 13.5px; font-weight: 550; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; &:hover { color: var(--ad-text); } &[aria-pressed="true"] { background: var(--ad-surface-3); color: #fff; box-shadow: 0 0 0 1px var(--ad-border-strong) inset; } } }
+    button { height: 34px; padding: 0 14px; border-radius: 9px; border: 0; background: transparent; color: var(--ad-muted); font-size: 13.5px; font-weight: 550; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; &:hover { color: var(--ad-text); } &[aria-pressed="true"] { background: var(--ad-surface-3); color: var(--ad-strong); box-shadow: 0 0 0 1px var(--ad-border-strong) inset; } } }
   .ad_dash_section { margin-bottom: 30px; }
   .ad_dash_title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; h2 { font-size: 13px; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ad-muted); margin: 0; } a, span { font-size: 13px; color: var(--ad-muted); } a:hover { color: var(--ad-text); } }
   .ad_grid { display: grid; gap: 14px; }
@@ -379,7 +431,7 @@ input[type="date"].form-control {
     .ad_stat_icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--ad-surface-3); color: var(--ad-muted); }
     .ad_stat_label { font-size: 13px; font-weight: 550; flex: 1; }
     .ad_stat_go { opacity: 0; transition: opacity 0.15s ease; }
-    .ad_stat_value { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; color: #fff; }
+    .ad_stat_value { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--ad-strong); }
     .ad_stat_hint { font-size: 12.5px; color: var(--ad-faint); line-height: 1.4; }
     &.is_link:hover { border-color: var(--ad-border-strong); background: var(--ad-surface-2); transform: translateY(-1px); .ad_stat_go { opacity: 1; } }
     &.ad_stat_good .ad_stat_icon { color: var(--ad-green); background: rgba(111, 209, 164, 0.1); }
@@ -414,10 +466,10 @@ input[type="date"].form-control {
 // ───────────────────────── legacy screens: align with the new palette ─────────────────────────
 .admin_root {
   .admin_stat { padding: 18px; }
-  .admin_stat_value { background: none; -webkit-text-fill-color: currentColor; color: #fff; font-size: 28px; }
+  .admin_stat_value { background: none; -webkit-text-fill-color: currentColor; color: var(--ad-strong); font-size: 28px; }
   .admin_stat_label { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ad-muted); }
   // .admin_stat_icon_wrap { background: var(--ad-gold-soft); }
-  .admin_tab_btn { border-color: var(--ad-border-strong); color: var(--ad-muted); &.is_active { background: var(--ad-gold-soft); color: #fff; border-color: rgba(201, 168, 76, 0.4); } }
+  .admin_tab_btn { border-color: var(--ad-border-strong); color: var(--ad-muted); &.is_active { background: var(--ad-gold-soft); color: var(--ad-strong); border-color: rgba(201, 168, 76, 0.4); } }
   .admin_img_tile { border-color: var(--ad-border-strong); background: var(--ad-surface-2); }
   .admin_chip_check { border-color: var(--ad-border-strong); background: var(--ad-surface-2); &.is_on { border-color: rgba(201, 168, 76, 0.5); background: var(--ad-gold-soft); } input { accent-color: var(--ad-gold); } }
   .admin_inline_form_btn { margin-top: 0; }
@@ -489,8 +541,8 @@ input[type="date"].form-control {
 // ── additions: date fields in toolbars, callouts ──
 .admin_root {
   .ad_date { display: flex; align-items: center; gap: 8px; margin: 0; flex: 1 1 200px; color: var(--ad-muted); font-size: 13px; > span { flex-shrink: 0; } .form-control { flex: 1; min-width: 0; } }
-  .ad_callout { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 16px; border-radius: var(--ad-radius); background: rgba(232, 183, 101, 0.08); border: 1px solid rgba(232, 183, 101, 0.3); color: #f1d49c; font-size: 14px; line-height: 1.5;
-    > .ad_icon { color: var(--ad-amber); flex-shrink: 0; } > span { flex: 1 1 260px; strong { color: #fff; } } }
+  .ad_callout { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 16px; border-radius: var(--ad-radius); background: rgba(232, 183, 101, 0.08); border: 1px solid rgba(232, 183, 101, 0.3); color: var(--ad-amber-text); font-size: 14px; line-height: 1.5;
+    > .ad_icon { color: var(--ad-amber); flex-shrink: 0; } > span { flex: 1 1 260px; strong { color: var(--ad-strong); } } }
 }
 
 // ───────────────────────── form sections / detail pages ─────────────────────────
@@ -503,3 +555,19 @@ input[type="date"].form-control {
 }
 
 .admin_root .ad_table_actions .ad_row_actions, .admin_root .table_box .ad_row_actions, .admin_root .table_box .admin_row_actions { justify-content: flex-end; }
+
+// Shared <CheckboxField> (also used by the public site) hard-codes white label text and a black "checked" box. Inside the admin it follows the admin tokens.
+.common_checkbox {
+  @include in-admin {
+    .form-check .form-check-label, .label_box .label { color: var(--ad-text); }
+    .label_box .secondary_label { color: var(--ad-muted); }
+    .form-check .form-check-input {
+      background-color: var(--ad-surface-2); border-color: var(--ad-faint);
+      &:checked {
+        background-color: var(--ad-gold); border-color: var(--ad-gold);
+        &:after { background: none; border: 0; width: 5px; height: 9px; border-right: 2px solid #16120a; border-bottom: 2px solid #16120a; transform: translate(-50%, -58%) rotate(45deg); }
+      }
+      &:focus-visible { outline: 2px solid var(--ad-gold); outline-offset: 2px; }
+    }
+  }
+}

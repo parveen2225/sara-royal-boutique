@@ -12,7 +12,14 @@ import {
 } from "@/lib/api/utils";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getFallbackDesignCategories } from "@/data/designStudioFallback";
-import { isHiddenDesignCategory, isHiddenDesignStyle, publicCategoryDescription } from "@/data/designStudioHidden";
+import {
+  approvedOnlyMode,
+  designMatchesStyle,
+  isHiddenDesignCategory,
+  isHiddenDesignStyle,
+  isPubliclyShownImage,
+  publicCategoryDescription,
+} from "@/data/designStudioHidden";
 
 const parseCategoryBody = (body: Record<string, unknown>) => ({
   name: String(body?.name ?? "").trim(),
@@ -33,7 +40,7 @@ export async function GET(req: NextRequest) {
 
   if (!isMongoConfigured()) {
     const fallback = getFallbackDesignCategories();
-    return jsonOk(listAll ? fallback : fallback.filter((c) => c.isActive));
+    return jsonOk(listAll ? fallback : fallback.filter((c) => c.isActive && isPubliclyShownImage(c.image)));
   }
 
   try {
@@ -43,7 +50,8 @@ export async function GET(req: NextRequest) {
       .sort({ displayOrder: 1, createdAt: -1 })
       .lean();
     // Categories the boutique does not offer stay in the database and in Admin, but are never public.
-    const categories = listAll ? found : found.filter((c) => !isHiddenDesignCategory(c.slug));
+    // (Approved-only preview mode: a category without an approved cover is not public yet either.)
+    const categories = listAll ? found : found.filter((c) => !isHiddenDesignCategory(c.slug) && isPubliclyShownImage(c.image));
 
     const formatted = await Promise.all(
       categories.map(async (cat) => {
@@ -55,15 +63,22 @@ export async function GET(req: NextRequest) {
           return formatDesignCategory(cat, { subcategoryCount, designCount });
         }
         // Public: count only the styles (and their designs) the boutique offers; hand-embroidery styles are hidden, not deleted.
-        const styles = await DesignSubcategory.find({ categoryId: cat._id, isActive: true }).select("slug").lean();
-        const visibleIds = styles.filter((s) => !isHiddenDesignStyle(cat.slug, s.slug)).map((s) => s._id);
-        const designCount = await Design.countDocuments({ categoryId: cat._id, activeStatus: true, subcategoryId: { $in: visibleIds } });
+        const styles = await DesignSubcategory.find({ categoryId: cat._id, isActive: true }).select("slug name image").lean();
+        const visible = styles.filter((s) => !isHiddenDesignStyle(cat.slug, s.slug) && isPubliclyShownImage(s.image));
+        const visibleIds = visible.map((s) => s._id);
+        const designFilter = { categoryId: cat._id, activeStatus: true, subcategoryId: { $in: visibleIds } };
+        // Approved-only preview: only designs that truly are their style are public (see the designs route), so count those.
+        const designCount = approvedOnlyMode()
+          ? (await Design.find(designFilter).select("title subcategoryId").lean()).filter((d) =>
+              designMatchesStyle(d.title, visible.find((v) => String(v._id) === String(d.subcategoryId))?.name),
+            ).length
+          : await Design.countDocuments(designFilter);
         const out = formatDesignCategory(cat, { subcategoryCount: visibleIds.length, designCount });
         return { ...out, description: publicCategoryDescription(cat.slug, out.description) };
       }),
     );
 
-    if (!listAll && formatted.length === 0) {
+    if (!listAll && formatted.length === 0 && !approvedOnlyMode()) {
       return jsonOk(getFallbackDesignCategories().filter((c) => c.isActive));
     }
 
@@ -71,7 +86,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("[API /design-studio/categories GET]", error);
     const fallback = getFallbackDesignCategories();
-    return jsonOk(listAll ? fallback : fallback.filter((c) => c.isActive));
+    return jsonOk(listAll ? fallback : fallback.filter((c) => c.isActive && isPubliclyShownImage(c.image)));
   }
 }
 

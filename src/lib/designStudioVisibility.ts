@@ -1,7 +1,7 @@
 import connectMongo, { isMongoConfigured } from "@/lib/mongodb";
 import DesignCategory from "@/models/DesignCategory";
 import DesignSubcategory from "@/models/DesignSubcategory";
-import { approvedOnlyMode, isApprovedImage } from "@/data/designStudioHidden";
+import { approvedOnlyMode, isApprovedImage, isHiddenDesignCategory, isHiddenDesignStyle } from "@/data/designStudioHidden";
 
 /**
  * Approved-only preview mode (see data/designStudioHidden.ts): a style whose picture is not approved yet is not public, so its page
@@ -20,4 +20,30 @@ export async function isStylePubliclyVisible(categorySlug: string, styleSlug: st
   } catch {
     return true;
   }
+}
+
+/**
+ * The category slugs ("neck-designs") and style keys ("neck-designs/round-neck") that are publicly available in the approved-only preview.
+ * Returns null when the preview mode is off (nothing is filtered, no query runs: production behaviour is unchanged).
+ * When the mode is on but the database cannot be read it returns EMPTY sets, so the sitemap never advertises URLs that may 404.
+ */
+export async function loadPublicDesignStudioKeys(): Promise<{ categories: Set<string>; styles: Set<string> } | null> {
+  if (!approvedOnlyMode()) return null;
+  const out = { categories: new Set<string>(), styles: new Set<string>() };
+  if (!isMongoConfigured()) return out;
+  try {
+    await connectMongo();
+    const cats = await DesignCategory.find({ isActive: true }).select("slug image").lean();
+    const shown = cats.filter((c) => !isHiddenDesignCategory(c.slug) && isApprovedImage(c.image));
+    shown.forEach((c) => out.categories.add(c.slug));
+    const bySlug = new Map(shown.map((c) => [String(c._id), c.slug]));
+    const styles = await DesignSubcategory.find({ isActive: true, categoryId: { $in: shown.map((c) => c._id) } }).select("slug image categoryId").lean();
+    for (const s of styles) {
+      const cat = bySlug.get(String(s.categoryId));
+      if (cat && !isHiddenDesignStyle(cat, s.slug) && isApprovedImage(s.image)) out.styles.add(`${cat}/${s.slug}`);
+    }
+  } catch {
+    return { categories: new Set(), styles: new Set() };
+  }
+  return out;
 }

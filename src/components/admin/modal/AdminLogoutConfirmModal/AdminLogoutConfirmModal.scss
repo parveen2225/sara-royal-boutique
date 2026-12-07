@@ -1,13 +1,90 @@
-.admin_logout_confirm_modal.commonModal {
-  .admin_logout_confirm_msg {
-    text-align: center;
-    margin: 0.75rem 0 1.5rem;
-    color: var(--boutique-muted, rgba(240, 230, 204, 0.72));
-    font-size: 0.95rem;
+// Premium sign-out dialog. Colours come from the admin tokens (--ad-*), which already switch with the site theme
+// (dark = navy/charcoal + champagne gold, light = ivory + deep gold). The doubled class raises specificity over the shared admin modal rules.
+.commonModal.modal.admin_logout_confirm_modal.admin_logout_confirm_modal {
+  .modal-dialog.modal-dialog { max-width: 440px; }
+
+  .modal-content {
+    padding: 0;
+    border-radius: 20px;
+    border: 1px solid rgba(var(--ad-gold-rgb), 0.28);
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(var(--ad-gold-rgb), 0.1), transparent 60%),
+      linear-gradient(180deg, var(--alm-top), var(--alm-bottom));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 28px 70px rgba(var(--alm-shadow-rgb), 0.45);
+    overflow: hidden;
   }
 
-  .admin_logout_confirm_actions {
-    display: flex;
-    gap: 0.65rem;
+  --ad-gold-rgb: 201, 168, 76;
+  --alm-top: #171c2b;      // navy
+  --alm-bottom: #0f1219;   // charcoal
+  --alm-shadow-rgb: 0, 0, 0;
+
+  .alm_card { padding: 36px 32px 30px; text-align: center; }
+
+  .alm_icon {
+    display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+    color: var(--ad-gold-bright);
+    background: rgba(var(--ad-gold-rgb), 0.12);
+    border: 1px solid rgba(var(--ad-gold-rgb), 0.35);
+    box-shadow: 0 0 0 6px rgba(var(--ad-gold-rgb), 0.06);
+    margin-bottom: 20px;
   }
+
+  .alm_title {
+    margin: 0 0 8px; font-size: 22px; line-height: 1.25; font-weight: 650; letter-spacing: -0.01em;
+    color: var(--ad-strong);
+  }
+  .alm_desc { margin: 0 auto 28px; max-width: 32ch; font-size: 15px; line-height: 1.6; color: var(--ad-muted); }
+
+  .alm_actions { display: flex; flex-direction: column; gap: 10px; }
+
+  .alm_btn {
+    appearance: none; width: 100%; min-height: 48px; padding: 0 20px; border-radius: 12px; cursor: pointer;
+    font: inherit; font-size: 15px; font-weight: 600; line-height: 1;
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    &:focus-visible { outline: 2px solid var(--ad-gold-bright); outline-offset: 3px; }
+  }
+  .alm_btn_primary {
+    color: #16120a; border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(180deg, #e0c668, #bf9d3d);
+    box-shadow: 0 8px 22px rgba(var(--ad-gold-rgb), 0.25);
+    &:hover { background: linear-gradient(180deg, #e8d07a, #c9a746); box-shadow: 0 10px 26px rgba(var(--ad-gold-rgb), 0.34); }
+  }
+  .alm_btn_secondary {
+    color: var(--ad-text); background: transparent; border: 1px solid var(--ad-border-strong); font-weight: 550;
+    &:hover { background: rgba(var(--ad-w), 0.06); border-color: rgba(var(--ad-w), 0.28); color: var(--ad-strong); }
+  }
+
+  @media (min-width: 576px) {
+    .alm_actions { flex-direction: row; }
+    .alm_btn { flex: 1; }
+  }
+  @media (max-width: 575px) {
+    .alm_card { padding: 28px 20px 22px; }
+    .alm_title { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .alm_btn { transition: none; } }
 }
+
+// Light theme: ivory card, navy text, deep champagne gold (contrast checked against the ivory surface).
+.theme-light .commonModal.modal.admin_logout_confirm_modal.admin_logout_confirm_modal {
+  --ad-gold-rgb: 138, 106, 20;
+  --alm-top: #fffdf8;
+  --alm-bottom: #f6f2e8;
+  --alm-shadow-rgb: 20, 24, 36;
+  .modal-content { border-color: rgba(var(--ad-gold-rgb), 0.32); box-shadow: 0 24px 60px rgba(var(--alm-shadow-rgb), 0.22); }
+  .alm_title { color: #141a2b; }
+  .alm_icon { color: #6b500b; background: rgba(var(--ad-gold-rgb), 0.12); }
+  .alm_btn_primary { color: #16120a; }
+  .alm_btn_secondary { color: #1c1b17; border-color: rgba(20, 24, 36, 0.28); &:hover { background: rgba(20, 24, 36, 0.05); } }
+}
+
+// Refined backdrop: a deep navy scrim with only a hint of blur (the shared modal rule would otherwise apply a heavy blur).
+.modal-backdrop.admin_logout_backdrop,
+body .modal-backdrop.fade.admin_logout_backdrop {
+  background: #070a14;
+  backdrop-filter: blur(1.5px);
+  &.show { opacity: 0.62; --bs-backdrop-opacity: 0.62; }
+}
+.theme-light .modal-backdrop.admin_logout_backdrop,
+.theme-light body .modal-backdrop.fade.admin_logout_backdrop { background: #141a2b; &.show { opacity: 0.4; --bs-backdrop-opacity: 0.4; } }

@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
-import CommonButton from "@/components/common/ui/commonButton/CommonButton";
-import CommonModal from "@/components/common/Modal/CommonModal";
+import React, { useRef } from "react";
+import { Modal } from "react-bootstrap";
+import AdminIcon from "@/components/admin/ui/AdminIcon";
 import "./AdminLogoutConfirmModal.scss";
 
 export type AdminLogoutConfirmModalProps = {
@@ -11,35 +11,49 @@ export type AdminLogoutConfirmModalProps = {
   onConfirm: () => void;
 };
 
-const AdminLogoutConfirmModal: React.FC<AdminLogoutConfirmModalProps> = ({
-  show,
-  onClose,
-  onConfirm,
-}) => (
-  <CommonModal
-    show={show}
-    handleClose={onClose}
-    heading="Confirm Logout"
-    variant="small"
-    className="admin_logout_confirm_modal"
-  >
-    <p className="admin_logout_confirm_msg">Are you sure you want to logout?</p>
-    <div className="admin_logout_confirm_actions">
-      <CommonButton className="admin_outline_btn w-50" onClick={onClose} type="button">
-        No
-      </CommonButton>
-      <CommonButton
-        className="admin_primary_btn w-50"
-        onClick={() => {
-          onClose();
-          onConfirm();
-        }}
-        type="button"
-      >
-        Yes
-      </CommonButton>
-    </div>
-  </CommonModal>
-);
+const TITLE_ID = "admin-logout-title";
+const DESC_ID = "admin-logout-desc";
+
+// Premium sign-out confirmation. react-bootstrap's Modal supplies role="dialog" + aria-modal, the focus trap, Escape-to-close and
+// focus return to the trigger; the safer "Stay Signed In" action receives focus first. Sign-out behaviour is unchanged
+// (close, then run onConfirm, which calls the logout endpoint and clears the session).
+const AdminLogoutConfirmModal: React.FC<AdminLogoutConfirmModalProps> = ({ show, onClose, onConfirm }) => {
+  const stayRef = useRef<HTMLButtonElement>(null);
+  return (
+    <Modal
+      show={show}
+      onHide={onClose}
+      onEntered={() => stayRef.current?.focus()}
+      centered
+      aria-labelledby={TITLE_ID}
+      aria-describedby={DESC_ID}
+      backdropClassName="admin_logout_backdrop"
+      className="commonModal admin_logout_confirm_modal"
+    >
+      <div className="alm_card">
+        <span className="alm_icon" aria-hidden="true">
+          <AdminIcon name="logout" size={24} />
+        </span>
+        <h2 id={TITLE_ID} className="alm_title">Sign out of your account?</h2>
+        <p id={DESC_ID} className="alm_desc">Are you sure you want to sign out of the Admin Panel?</p>
+        <div className="alm_actions">
+          <button ref={stayRef} type="button" className="alm_btn alm_btn_primary" onClick={onClose}>
+            Stay Signed In
+          </button>
+          <button
+            type="button"
+            className="alm_btn alm_btn_secondary"
+            onClick={() => {
+              onClose();
+              onConfirm();
+            }}
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
 
 export default AdminLogoutConfirmModal;

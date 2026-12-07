@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Applies prepared Design Studio images to EXISTING categories and styles through the existing authenticated Admin API.
-// Dry run by default (no login, no network writes). Never creates or deletes a category/style, never touches designs, products or orders.
+// Dry run by default (no login, no network writes). `--check-login` = read-only credential test (login + GET /api/auth/me, prints only the role). Never creates or deletes a category/style, never touches designs, products or orders.
 //
 //   node scripts/design-studio-images/apply.mjs --images ../design-studio-assets/final                 # dry run: validates files, prints the plan
 //   ADMIN_EMAIL=… ADMIN_PASSWORD=… CONFIRM_DESIGN_STUDIO_UPLOAD=yes node scripts/design-studio-images/apply.mjs --images <dir> --base https://sararoyalboutique.com --apply
+//   Owner session instead of a password (opt-in): add  --session-cookie-file <file mode 600>  or  --session-cookie-prompt  (hidden input) and omit ADMIN_EMAIL/ADMIN_PASSWORD.
 //   … --rollback <backup-file>                                       # puts the previous image addresses back (records only; uploads stay in Cloudinary)
 //   dev only: --base http://localhost:3001 --mode local-static        # copies files into public/images/design-studio/ instead of Cloudinary
 //   --mode static-path   # NO upload: points the records at the copies already deployed in the site's own public/images/design-studio/ (any base).
@@ -27,7 +28,58 @@ if (apply && !isLocal && process.env.CONFIRM_PRODUCTION_DESIGN_IMAGES !== "yes")
 if (apply && process.env.CONFIRM_DESIGN_STUDIO_UPLOAD !== "yes") { console.error("Refusing to apply: set CONFIRM_DESIGN_STUDIO_UPLOAD=yes together with --apply."); process.exit(1); }
 let cookie = "";
 const call = async (method, p, body, extra = {}) => { const r = await fetch(`${base}/api/${p}`, { method, headers: { ...(body && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...(cookie ? { Cookie: cookie } : {}) }, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined, ...extra }); const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j, r }; };
-const login = async () => { const r = await call("POST", "auth/login", { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD }); if (!r.ok) throw new Error(`admin login failed (${r.status})`); cookie = (r.r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; "); };
+const passwordLogin = async () => { // POST /api/auth/login {email,password} -> httpOnly JWT cookie (admin_session); same flow as the Admin Panel. Never prints credentials or the cookie.
+  const email = (process.env.ADMIN_EMAIL ?? "").trim(), password = process.env.ADMIN_PASSWORD ?? "";
+  const missing = [!email && "ADMIN_EMAIL", !password && "ADMIN_PASSWORD"].filter(Boolean);
+  if (missing.length) throw new Error(`admin login not attempted: ${missing.join(" and ")} empty or not set in this shell (the server answers 400 when either is missing). Nothing was sent.`);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("admin login not attempted: ADMIN_EMAIL is not a valid email address (check quotes and spaces). Nothing was sent.");
+  if (password.length > 200) throw new Error("admin login not attempted: ADMIN_PASSWORD is longer than 200 characters (the server rejects that with 400). Nothing was sent.");
+  const r = await call("POST", "auth/login", { email, password }); if (!r.ok) throw new Error(`admin login failed (${r.status}${r.j?.message ? `: ${r.j.message}` : ""})`);
+  cookie = (r.r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; "); if (!cookie) throw new Error("admin login answered OK but returned no session cookie");
+};
+// Opt-in alternative to email/password: reuse an already-authenticated OWNER session (the `admin_session` cookie value). The value is read ONLY from a
+// protected local file (--session-cookie-file, must be a regular file owned by you with mode 600) or hidden terminal input (--session-cookie-prompt);
+// never from an argument, the environment or the chat, never printed, logged, stored or written to backups. It is then validated through the existing
+// GET /api/auth/me (server-side verification + active account) and must be an Owner, so no authentication or authorization is bypassed.
+const SESSION_COOKIE_NAME = "admin_session"; const sessionFile = arg("--session-cookie-file", ""); const sessionPrompt = has("--session-cookie-prompt");
+const readHidden = (q) => new Promise((resolve, reject) => {
+  const si = process.stdin; if (!si.isTTY) return reject(new Error("--session-cookie-prompt needs an interactive terminal (stdin is not a TTY)"));
+  process.stderr.write(q); si.setRawMode(true); si.resume(); si.setEncoding("utf8"); let buf = "";
+  const done = () => { si.setRawMode(false); si.pause(); si.off("data", on); process.stderr.write("\n"); };
+  const on = (chunk) => { for (const c of chunk) { if (c === "\r" || c === "\n" || c === "\u0004") { done(); return resolve(buf); } if (c === "\u0003") { done(); process.exit(130); } if (c === "\u007f" || c === "\b") buf = buf.slice(0, -1); else buf += c; } };
+  si.on("data", on);
+});
+const readSessionToken = async () => {
+  if (sessionFile && sessionPrompt) throw new Error("use either --session-cookie-file or --session-cookie-prompt, not both");
+  let raw;
+  if (sessionFile) {
+    const st = fs.lstatSync(sessionFile, { throwIfNoEntry: false });
+    if (!st) throw new Error("session cookie file not found");
+    if (!st.isFile()) throw new Error("session cookie file must be a regular file (not a symlink or directory)");
+    if (typeof process.getuid === "function" && st.uid !== process.getuid()) throw new Error("session cookie file must be owned by you");
+    if ((st.mode & 0o077) !== 0) throw new Error("session cookie file is readable by other users: run  chmod 600 <file>  and try again");
+    if (st.size > 4096) throw new Error("session cookie file is too large");
+    raw = fs.readFileSync(sessionFile, "utf8");
+  } else raw = await readHidden("Session cookie value (hidden, then Enter): ");
+  const token = raw.trim().replace(/^["']|["']$/g, "").replace(new RegExp(`^${SESSION_COOKIE_NAME}=`), "").trim();
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) throw new Error(`the value is not a session token (expected the ${SESSION_COOKIE_NAME} cookie value: three dot-separated parts)`);
+  try { const exp = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")).exp; if (typeof exp === "number" && exp * 1000 < Date.now()) throw new Error("expired"); }
+  catch (e) { if (e.message === "expired") throw new Error("the session has expired: sign in to the Admin Panel again and copy a fresh cookie"); }
+  return token;
+};
+const sessionLogin = async () => {
+  if (!isLocal && !base.startsWith("https://")) throw new Error("a session cookie is only sent to https:// sites (or localhost)");
+  cookie = `${SESSION_COOKIE_NAME}=${await readSessionToken()}`;
+  const me = await call("GET", "auth/me"); cookie = me.ok ? cookie : ""; // never keep an unverified cookie
+  if (!me.ok) throw new Error(`the server did not accept this session (${me.status}): it may be expired, signed out, or from another site`);
+  const u = me.j?.data ?? me.j; if (u?.role !== "owner") throw new Error("this session is not an Owner session; refusing to continue");
+};
+let loggedIn = false;
+const login = async () => { if (loggedIn) return; if (sessionFile || sessionPrompt) await sessionLogin(); else await passwordLogin(); loggedIn = true; };
+if (has("--check-login")) { // READ-ONLY credential test: logs in and calls GET /api/auth/me. Reads and writes nothing else; prints only the role.
+  try { await login(); const me = await call("GET", "auth/me"); if (!me.ok) throw new Error(`session check failed (${me.status})`); const u = me.j?.data ?? me.j; console.log(`[CHECK LOGIN] ${base}: authentication OK, session valid, role=${u?.role ?? "unknown"}. Nothing was read or changed.`); process.exit(0); }
+  catch (e) { console.error(`[CHECK LOGIN] ${base}: ${e.message}`); process.exit(1); }
+}
 const current = async () => { const [c, s] = await Promise.all([call("GET", "design-studio/categories?all=true"), call("GET", "design-studio/subcategories?all=true")]); return { cats: new Map(c.j.data.map((x) => [x.id, x])), subs: new Map(s.j.data.map((x) => [x.id, x])) }; };
 const put = async (slot, cur, image) => slot.kind === "category"
   ? call("PUT", "design-studio/categories", { id: cur.id, name: cur.name, slug: cur.slug, description: cur.description, image, displayOrder: cur.displayOrder, isActive: cur.isActive })

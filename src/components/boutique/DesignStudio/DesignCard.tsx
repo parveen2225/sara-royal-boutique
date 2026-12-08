@@ -8,14 +8,17 @@ import { buildDesignStudioWhatsAppUrl } from "@/utils/whatsapp";
 import CommonButton from "@/components/common/ui/commonButton/CommonButton";
 import { BoutiqueWhatsAppIcon } from "@/assets/icons/svgIcon";
 import DesignBadges from "./DesignBadges";
+import type { DesignBadgeKind } from "@/lib/designStudioSections";
 
 type DesignCardProps = {
   design: StudioDesign;
   onOpen?: (design: StudioDesign) => void;
   index?: number;
+  /** Which single badge to show (null = none); omitted = the design's primary badge. */
+  badge?: DesignBadgeKind | null;
 };
 
-const DesignCard: React.FC<DesignCardProps> = ({ design, onOpen, index = 0 }) => {
+const DesignCard: React.FC<DesignCardProps> = ({ design, onOpen, index = 0, badge }) => {
   const thumb = design.thumbnailImage?.trim() || "/images/kide_war1.png";
 
   return (
@@ -41,7 +44,7 @@ const DesignCard: React.FC<DesignCardProps> = ({ design, onOpen, index = 0 }) =>
             sizes="(max-width: 576px) 100vw, (max-width: 991px) 50vw, 33vw"
             unoptimized={thumb.startsWith("http")}
           />
-          <DesignBadges design={design} />
+          <DesignBadges design={design} badge={badge} />
           <span className="ds_card_overlay">
             <span className="ds_card_overlay_title">{design.title}</span>
             {design.stitchingPrice && (

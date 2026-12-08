@@ -74,6 +74,8 @@ type DesignFilters = {
   bridal?: boolean;
   newArrival?: boolean;
   homepageShow?: boolean;
+  /** Only designs that are exactly a style with a published approved picture, shown with that picture (Trending / Recently Added). */
+  approved?: boolean;
   limit?: number;
 };
 
@@ -90,6 +92,7 @@ export const useDesigns = (filters: DesignFilters = {}) => {
     bridal,
     newArrival,
     homepageShow,
+    approved,
     limit,
   } = filters;
 
@@ -102,6 +105,7 @@ export const useDesigns = (filters: DesignFilters = {}) => {
   if (bridal) params.set("bridal", "true");
   if (newArrival) params.set("newArrival", "true");
   if (homepageShow) params.set("homepageShow", "true");
+  if (approved) params.set("approved", "true");
   if (limit) params.set("limit", String(limit));
   const qs = params.toString();
   const url = qs ? `${DESIGN_STUDIO.DESIGNS}?${qs}` : DESIGN_STUDIO.DESIGNS;
@@ -116,7 +120,8 @@ export const useDesigns = (filters: DesignFilters = {}) => {
         if (!cancelled) {
           setLoaded({
             url,
-            list: getFallbackDesigns({
+            // the approved strips never fall back to the seed catalogue (its pictures are not the approved ones)
+            list: approved ? [] : getFallbackDesigns({
               categorySlug,
               subcategorySlug,
               search,
@@ -143,6 +148,7 @@ export const useDesigns = (filters: DesignFilters = {}) => {
     bridal,
     newArrival,
     homepageShow,
+    approved,
     limit,
   ]);
 

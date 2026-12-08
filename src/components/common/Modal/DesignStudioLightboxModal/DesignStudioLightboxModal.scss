@@ -27,9 +27,11 @@
   .ds_lb {
     &_layout {
       display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       gap: 1.75rem;
       align-items: start;
+
+      > * { min-width: 0; }
 
       @media (max-width: 991px) {
         grid-template-columns: 1fr;
@@ -37,13 +39,9 @@
       }
     }
 
+    // Not sticky: a sticky gallery is constrained by the whole layout box, so it used to slide down over the Related Designs section.
     &_gallery {
-      position: sticky;
-      top: 0;
-
-      @media (max-width: 991px) {
-        position: static;
-      }
+      min-width: 0;
     }
 
     &_main {
@@ -52,12 +50,14 @@
       border: 1px solid var(--boutique-border);
       background: var(--navy-black);
       line-height: 0;
+      aspect-ratio: 4 / 5; // the approved pictures are 4:5, so they fill the frame (other shapes sit inside it, never stretched)
+      max-height: min(70vh, 620px);
+      margin-inline: auto;
     }
 
     &_image {
       width: 100%;
-      height: auto;
-      max-height: min(58vh, 520px);
+      height: 100%;
       object-fit: contain;
       display: block;
     }
@@ -164,42 +164,6 @@
       margin: 0 0 1.15rem;
     }
 
-    &_meta {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.65rem;
-      margin-bottom: 1.15rem;
-
-      @media (max-width: 575px) {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    &_meta_item {
-      padding: 0.75rem 0.85rem;
-      border-radius: 0.65rem;
-      border: 1px solid var(--boutique-border);
-      background: rgba(201, 168, 76, 0.04);
-    }
-
-    &_meta_label {
-      display: block;
-      font-size: var(--type-micro);
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--boutique-muted);
-      margin-bottom: 0.25rem;
-    }
-
-    &_meta_value {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--boutique-text);
-      line-height: 1.35;
-    }
-
     &_tags {
       display: flex;
       flex-wrap: wrap;
@@ -225,55 +189,92 @@
       letter-spacing: 0.06em !important;
     }
 
+    // Related designs: a separate section under the details; a grid of equal 4:5 cards that can never overlap (picture and name are stacked in normal flow).
     &_related {
-      margin-top: 1.75rem;
-      padding-top: 1.35rem;
-      border-top: 1px solid var(--boutique-border);
       grid-column: 1 / -1;
+      margin-top: 0.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--boutique-border);
     }
 
     &_related_title {
       font-family: $playfair;
-      font-size: 1.05rem;
+      font-size: 1.1rem;
       font-weight: 600;
-      margin: 0 0 0.85rem;
+      margin: 0 0 1rem;
       color: var(--boutique-text);
     }
 
     &_related_grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-      gap: 0.75rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+
+      @media (max-width: 767px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+    }
+
+    &_related_item {
+      min-width: 0;
+      display: flex;
     }
 
     &_related_card {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
       padding: 0;
       border: 1px solid var(--boutique-border);
-      border-radius: 0.65rem;
+      border-radius: 0.75rem;
       overflow: hidden;
       background: var(--boutique-card-bg);
       cursor: pointer;
       text-align: left;
-      transition: border-color 0.25s ease, transform 0.25s ease;
+      color: inherit;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 
-      &:hover {
-        border-color: rgba(201, 168, 76, 0.45);
+      &:hover,
+      &:focus-visible {
+        border-color: rgba(201, 168, 76, 0.6);
+        box-shadow: 0 8px 22px var(--boutique-card-shadow, rgba(0, 0, 0, 0.25));
+        transform: translateY(-2px);
       }
 
-      img {
-        width: 100%;
-        aspect-ratio: 4 / 5;
-        object-fit: cover;
-        display: block;
+      &:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
       }
+    }
 
-      span {
-        display: block;
-        padding: 0.5rem 0.55rem;
-        font-size: var(--type-micro);
-        line-height: 1.4;
-        color: var(--boutique-muted);
-      }
+    &_related_media {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      background: var(--navy-black);
+    }
+
+    &_related_img {
+      object-fit: cover;
+    }
+
+    &_related_name {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      padding: 0.65rem 0.75rem 0.75rem;
+      min-height: calc(2.6em + 1.4rem); // two lines reserved: equal card heights
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--boutique-text);
     }
   }
 }

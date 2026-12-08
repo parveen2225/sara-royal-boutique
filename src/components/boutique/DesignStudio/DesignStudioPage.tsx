@@ -10,6 +10,7 @@ import DesignCard from "@/components/boutique/DesignStudio/DesignCard";
 import DesignStudioLightboxModal from "@/components/common/Modal/DesignStudioLightboxModal/DesignStudioLightboxModal";
 import { useDesignCategories, useDesigns } from "@/hooks/useDesignStudio";
 import type { StudioDesign } from "@/lib/admin/types";
+import { pickRecent, pickTrending, primaryBadge } from "@/lib/designStudioSections";
 import "./DesignStudio.scss";
 
 const DesignStudioPage: React.FC = () => {
@@ -18,8 +19,14 @@ const DesignStudioPage: React.FC = () => {
   const [lightboxDesign, setLightboxDesign] = useState<StudioDesign | null>(null);
 
   const { categories, isLoading: categoriesLoading } = useDesignCategories();
-  const { designs: trendingDesigns } = useDesigns({ trending: true, limit: 8 });
-  const { designs: recentDesigns } = useDesigns({ newArrival: true, limit: 8 });
+  // Only designs that are exactly a style with a published approved picture (shown with that picture); the strips choose among these.
+  const { designs: approvedDesigns } = useDesigns({ approved: true });
+  const [now] = useState(() => Date.now());
+  const trendingDesigns = useMemo(() => pickTrending(approvedDesigns), [approvedDesigns]);
+  const recentDesigns = useMemo(
+    () => pickRecent(approvedDesigns, new Set(trendingDesigns.map((d) => d.id)), now),
+    [approvedDesigns, trendingDesigns, now],
+  );
   const { designs: searchResults, isLoading: searchLoading } = useDesigns({
     search: search.trim() || undefined,
     featured: activeFilter === "featured" ? true : undefined,
@@ -33,11 +40,11 @@ const DesignStudioPage: React.FC = () => {
   const relatedForLightbox = useMemo(() => {
     if (!lightboxDesign) return [];
     return searchResults
-      .concat(trendingDesigns)
+      .concat(approvedDesigns)
       .filter((d) => d.id !== lightboxDesign.id && d.categorySlug === lightboxDesign.categorySlug)
       .filter((d, i, arr) => arr.findIndex((x) => x.id === d.id) === i)
       .slice(0, 4);
-  }, [lightboxDesign, searchResults, trendingDesigns]);
+  }, [lightboxDesign, searchResults, approvedDesigns]);
 
   return (
     <div className="boutique_page design_studio_page">
@@ -131,9 +138,9 @@ const DesignStudioPage: React.FC = () => {
               <h2 className="ds_section_title">Trending Designs</h2>
               <p className="ds_section_sub">Hand-picked by Sara Royal Boutique from across the collection.</p>
             </div>
-            <div className="ds_grid ds_grid_compact">
+            <div className="ds_rail" data-count={trendingDesigns.length}>
               {trendingDesigns.map((design, i) => (
-                <DesignCard key={design.id} design={design} index={i} onOpen={setLightboxDesign} />
+                <DesignCard key={design.id} design={design} index={i} onOpen={setLightboxDesign} badge={primaryBadge(design, now, "trending")} />
               ))}
             </div>
           </Container>
@@ -200,10 +207,11 @@ const DesignStudioPage: React.FC = () => {
             <div className="ds_section_head">
               <span className="section_label">Fresh Arrivals</span>
               <h2 className="ds_section_title">Recently Added</h2>
+              <p className="ds_section_sub">The newest styles to join our design catalogue.</p>
             </div>
-            <div className="ds_grid ds_grid_compact">
+            <div className="ds_rail" data-count={recentDesigns.length}>
               {recentDesigns.map((design, i) => (
-                <DesignCard key={design.id} design={design} index={i} onOpen={setLightboxDesign} />
+                <DesignCard key={design.id} design={design} index={i} onOpen={setLightboxDesign} badge={primaryBadge(design, now, "new")} />
               ))}
             </div>
           </Container>

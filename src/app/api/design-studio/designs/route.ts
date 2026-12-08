@@ -16,6 +16,7 @@ import {
   approvedOnlyMode,
   categorySlugOf,
   designMatchesStyle,
+  isApprovedImage,
   isHiddenDesignStyle,
   isPubliclyShownImage,
 } from "@/data/designStudioHidden";
@@ -65,6 +66,17 @@ const approvedDesignView = <T extends PublicDesignDoc>(d: T): T | null => {
   return { ...d, thumbnailImage: sub.image, galleryImages: [sub.image] };
 };
 
+/**
+ * Opt-in `?approved=true` (used by the Trending / Recently Added strips): only designs that really ARE a style whose approved picture is
+ * published, shown with that picture. Independent of the approved-only flag, so it works while the flag is off. Rows are not changed.
+ */
+const approvedStyleView = <T extends PublicDesignDoc>(d: T): T | null => {
+  const sub = d.subcategoryId as { name?: unknown; image?: unknown } | string | null | undefined;
+  if (!sub || typeof sub !== "object") return null;
+  if (!isApprovedImage(sub.image) || !designMatchesStyle(d.title, sub.name)) return null;
+  return { ...d, thumbnailImage: sub.image, galleryImages: [sub.image] };
+};
+
 const buildPublicFilter = async (params: URLSearchParams, listAll: boolean) => {
   const filter: Record<string, unknown> = listAll ? {} : { activeStatus: true };
 
@@ -107,8 +119,10 @@ export async function GET(req: NextRequest) {
     if (!auth.ok) return auth.response;
   }
 
+  const approvedOnly = params.get("approved") === "true" && !listAll && !slug;
+
   if (!isMongoConfigured()) {
-    if (approvedOnlyMode() && !listAll) return slug ? jsonError("Design not found", 404) : jsonOk([]);
+    if ((approvedOnlyMode() || approvedOnly) && !listAll) return slug ? jsonError("Design not found", 404) : jsonOk([]);
     if (slug) {
       const design = getFallbackDesignBySlug(slug);
       return design ? jsonOk(design) : jsonError("Design not found", 404);
@@ -159,6 +173,7 @@ export async function GET(req: NextRequest) {
     // Designs of a category or style the boutique does not offer (for example from the Trending strip) are never public.
     if (!listAll) designs = designs.filter((d) => !isHiddenDesignStyle(categorySlugOf(d.categoryId), categorySlugOf(d.subcategoryId)));
     if (!listAll && approvedOnlyMode()) designs = designs.flatMap((d) => approvedDesignView(d) ?? []);
+    if (approvedOnly) designs = designs.flatMap((d) => approvedStyleView(d) ?? []);
 
     if (search) {
       designs = designs.filter((d) => {
@@ -173,7 +188,7 @@ export async function GET(req: NextRequest) {
 
     const formatted = designs.map((d) => formatStudioDesign(d));
 
-    if (!listAll && formatted.length === 0 && !approvedOnlyMode()) {
+    if (!listAll && formatted.length === 0 && !approvedOnlyMode() && !approvedOnly) {
       return jsonOk(
         getFallbackDesigns({
           categorySlug: params.get("category")?.trim(),
@@ -192,6 +207,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("[API /design-studio/designs GET]", error);
     if (approvedOnlyMode()) return jsonOk([]);
+    if (approvedOnly) return jsonOk([]); // the approved strips never fall back to the seed catalogue
     return jsonOk(
       getFallbackDesigns({
         categorySlug: params.get("category")?.trim(),
